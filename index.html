@@ -1,0 +1,19 @@
+<!doctype html> <!-- ini halaman web -->
+<html lang="id"> <!-- bahasanya Indonesia -->
+<head> <!-- kepala: tempat pengaturan -->
+  <meta charset="utf-8"> <!-- biar semua huruf terbaca -->
+  <meta name="viewport" content="width=device-width,initial-scale=1"> <!-- pas di layar HP -->
+  <title>Portofolio</title> <!-- judul di tab, nanti diganti JS -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap"> <!-- ambil huruf cantik -->
+  <link rel="stylesheet" href="style.css"> <!-- ambil baju (warna dan bentuk) -->
+</head> <!-- kepala selesai -->
+<body> <!-- badan: yang kelihatan -->
+  <div class="latar" aria-hidden="true"><i></i><i></i><i></i></div> <!-- bentuk warna di belakang, supaya kaca punya yang dibiaskan -->
+  <nav class="kaca bar"><a href="#/" id="merek">Portofolio</a><button class="kaca tombol" id="tema">Mode gelap</button></nav> <!-- menu atas -->
+  <main id="isi"><p class="kaca panel">Sedang mengambil data…</p></main> <!-- isi halaman ditaruh di sini -->
+  <script src="vendor/liquid-glass.umd.js"></script> <!-- mesin kaca cair dari repo sendiri -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script> <!-- pengubah README jadi tampilan -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script> <!-- sapu pembersih kode jahat -->
+  <script src="app.js"></script> <!-- otak halaman -->
+</body> <!-- badan selesai -->
+</html> <!-- halaman selesai -->
