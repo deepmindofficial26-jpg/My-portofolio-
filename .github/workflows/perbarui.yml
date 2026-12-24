@@ -1,0 +1,38 @@
+name: Perbarui data portofolio # nama tugas
+on: # kapan dijalankan
+  schedule: # sesuai jam
+    - cron: "17 1 * * *" # bangun tiap hari 09.17 WITA, skrip yang menentukan sudah waktunya atau belum
+  workflow_dispatch: # bisa ditekan manual
+  push: # juga saat kamu mengubah kode
+permissions: # izin yang dibutuhkan
+  contents: write # boleh menyimpan data.json
+  pages: write # boleh memasang situs
+  id-token: write # tanda pengenal untuk Pages
+concurrency: perbarui # jangan jalan berbarengan
+jobs: # daftar pekerjaan
+  perbarui: # satu pekerjaan
+    runs-on: ubuntu-latest # komputer pinjaman
+    steps: # langkahnya
+      - uses: actions/checkout@v4 # ambil isi repo
+      - uses: actions/setup-node@v4 # siapkan Node
+        with: # setelannya
+          node-version: 22 # versi Node
+      - run: node scripts/ambil-data.mjs # ambil data kalau sudah waktunya
+        continue-on-error: true # gagal pun situs tetap pakai data lama
+        env: # bekal skrip
+          GITHUB_TOKEN: ${{ github.token }} # kartu masuk otomatis, aman
+          PAKSA: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }} # tombol manual = ambil sekarang
+      - run: | # simpan hasil ke repo
+          if [ -n "$(git status --porcelain data.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data.json
+            git commit -m "Perbarui data.json"
+            git push
+          fi
+      - if: vars.PAKAI_PAGES == 'true' # hanya kalau pakai GitHub Pages
+        uses: actions/upload-pages-artifact@v3 # bungkus situs
+        with: # setelannya
+          path: . # seluruh folder
+      - if: vars.PAKAI_PAGES == 'true' # hanya kalau pakai GitHub Pages
+        uses: actions/deploy-pages@v4 # pasang situs
