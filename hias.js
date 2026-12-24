@@ -41,14 +41,24 @@ function hiasReadme(kotak) { // bikin README mirip GitHub
   }; // selesai tekan
 } // selesai fungsi
 
-function pembuka(nama) { // animasi saat pertama datang
+function pembuka(judul) { // animasi saat pertama datang
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // tidak suka gerak, lewati
   try { if (sessionStorage.getItem("sudah")) return; sessionStorage.setItem("sudah", "1"); } catch {} // cukup sekali
-  const layar = document.createElement("div"), teks = document.createElement("b"), lensa = document.createElement("div"); // tiga benda
-  layar.className = "pembuka"; teks.textContent = nama; lensa.className = "lensa"; // isi dan baju
-  layar.append(teks, lensa); document.body.append(layar); // pasang di halaman
-  const kaca = LiquidGlass.create({ element: lensa, width: 130, height: 130, radius: 999, blur: 0, fallbackBlur: 0, refraction: 45, bezel: 45, aberration: 0, press: false, touchGlow: 0 }); // lensa pakai pustaka sendiri
-  const tutup = () => { layar.style.opacity = 0; setTimeout(() => { kaca.destroy(); layar.remove(); document.body.classList.add("awal"); setTimeout(() => document.body.classList.remove("awal"), 1200); }, 450); clearTimeout(jam); layar.onclick = null; }; // tutup pelan lalu munculkan isi
-  const jam = setTimeout(tutup, 1500); // otomatis tutup
-  layar.onclick = tutup; // ditekan = lewati
+  const layar = document.createElement("div"); // layar penutup
+  layar.className = "pembuka"; layar.setAttribute("aria-label", judul); // baju dan keterangan
+  let n = 0; // nomor urut huruf
+  judul.split(" ").forEach((kata) => { // tiap kata
+    const k = document.createElement("span"); k.className = "kata"; // bungkus kata
+    [...kata].forEach((h) => { const b = document.createElement("b"); b.textContent = h; b.style.setProperty("--n", n++); k.append(b); }); // tiap huruf
+    layar.append(k); // pasang
+  }); // selesai kata
+  document.body.append(layar); // tampilkan
+  let selesai = false; // supaya tidak ditutup dua kali
+  const tutup = () => { // buka tirai
+    if (selesai) return; selesai = true; // tandai
+    layar.classList.add("naik-tirai"); document.body.classList.add("awal"); // tirai naik, isi muncul
+    setTimeout(() => { layar.remove(); document.body.classList.remove("awal"); }, 1200); // bereskan
+  }; // selesai tutup
+  setTimeout(tutup, 2100); // otomatis
+  layar.onclick = tutup; // tekan untuk lewati
 } // selesai fungsi

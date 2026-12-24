@@ -4,9 +4,10 @@ const linkAman = (u) => /^(https?:|mailto:)/.test(u) ? aman(u) : "#"; // hanya a
 let cfg, user, akun, repos = [], kacaList = []; // kotak penyimpan data
 const gelap = () => document.documentElement.dataset.tema === "gelap"; // lagi gelap atau tidak?
 
-function pasangKaca() { // tempelkan kaca cair ke semua yang bertanda "kaca"
-  kacaList = kacaList.filter((k) => k.el.isConnected || (k.g.destroy(), false)); // buang kaca yang bendanya sudah hilang
-  document.querySelectorAll(".kaca:not(.liquid-glass)").forEach((el) => { // cari yang belum punya kaca
+const antre = new Set(); // daftar tunggu yang mau diberi kaca
+let sibuk = false; // apakah antrean sedang jalan
+
+function buatKaca(el) { // buat satu kaca
     const g = LiquidGlass.create({ // buat kaca dengan setelan standar pustaka
       element: el, // tempel di benda ini
       width: "auto", height: "auto", // ukuran ikut isinya
@@ -24,8 +25,36 @@ function pasangKaca() { // tempelkan kaca cair ke semua yang bertanda "kaca"
       touchGlow: 0, // tidak ada cahaya yang mengikuti jari
     }); // selesai membuat
     kacaList.push({ el, g }); // catat supaya bisa diubah nanti
-  }); // selesai keliling
 } // selesai fungsi
+
+function lepasKaca(el) { // copot kaca biar HP tidak capek
+  antre.delete(el); // keluarkan dari antrean
+  kacaList = kacaList.filter((k) => k.el !== el || (k.g.destroy(), false)); // hancurkan kacanya
+} // selesai fungsi
+
+function giliran() { // pasang satu kaca tiap satu gambar layar, supaya tidak macet
+  const el = antre.values().next().value; // ambil yang paling depan
+  if (!el) return (sibuk = false); // antrean habis
+  antre.delete(el); // keluarkan
+  if (el.isConnected && !el.classList.contains("liquid-glass")) buatKaca(el); // pasang kalau belum ada
+  requestAnimationFrame(giliran); // lanjut berikutnya
+} // selesai fungsi
+
+const mata = new IntersectionObserver((daftar) => { // mengawasi benda mana yang kelihatan
+  daftar.forEach(({ target, isIntersecting }) => { // periksa satu satu
+    if (isIntersecting) antre.add(target); else lepasKaca(target); // terlihat: antre, jauh: copot
+  }); // selesai periksa
+  if (!sibuk && antre.size) { sibuk = true; requestAnimationFrame(giliran); } // jalankan antrean
+}, { rootMargin: "120px" }); // mulai sedikit sebelum masuk layar
+
+function pasangKaca() { // daftarkan semua yang bertanda "kaca"
+  kacaList.filter((k) => !k.el.isConnected).forEach((k) => { mata.unobserve(k.el); lepasKaca(k.el); }); // bersihkan halaman lama
+  document.querySelectorAll(".kaca").forEach((el) => mata.observe(el)); // awasi
+} // selesai fungsi
+
+const mataGambar = new IntersectionObserver((daftar) => daftar.forEach((d) => { // gambar kartu dicari saat hampir terlihat
+  if (d.isIntersecting) { mataGambar.unobserve(d.target); isiGambar(d.target); } // cukup sekali
+}), { rootMargin: "200px" }); // sedikit lebih awal
 
 function aturTema(t) { // ganti terang atau gelap
   document.documentElement.dataset.tema = t; // pasang tanda tema
@@ -48,6 +77,7 @@ function htmlReadme({ teks, dasar }) { // ubah README jadi tampilan aman
     if (h.startsWith("#")) return; // lompatan dalam README diurus hias.js
     a.href = new URL(h, `https://github.com/${akun}/${dasar.split("/")[4]}/blob/HEAD/`).href; // arahkan ke GitHub
   }); // selesai tautan
+  kotak.querySelectorAll("img").forEach((i) => { i.loading = "lazy"; i.decoding = "async"; }); // gambar dimuat saat perlu
   return kotak; // kasih kotaknya
 } // selesai fungsi
 
@@ -78,7 +108,7 @@ function beranda() { // gambar halaman utama
       <a class="kaca kartu" href="#/proyek/${encodeURIComponent(r.name)}">
         <div class="gambar kosong" data-repo="${aman(r.name)}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h18v14H3zM3 17l5-5 4 4M14 14l2-2 5 5M4 4l16 16"/></svg><small>Gambar tidak tersedia</small></div>
         <h3>${aman(r.name)}</h3><p>${aman(r.description || "Belum ada deskripsi.")}</p><div class="kaki">${r.language ? `<span><i class="titik" style="--w:${warna(r.language)}"></i>${aman(r.language)}</span>` : ""}<span>★ ${r.stargazers_count}</span><span>${new Date(r.pushed_at).toLocaleDateString("id-ID", { month: "short", year: "numeric" })}</span></div></a>`).join("")}</div></section>`; // selesai menyusun tampilan
-  document.querySelectorAll("[data-repo]").forEach(isiGambar); // isi gambar tiap kartu
+  document.querySelectorAll("[data-repo]").forEach((el) => mataGambar.observe(el)); // gambar menyusul saat terlihat
 } // selesai fungsi
 
 async function proyek(nama) { // gambar halaman satu proyek
@@ -107,6 +137,7 @@ async function mulai() { // langkah pertama
   aturTema(simpan || "terang"); // bawaan: putih
   $("#tema").onclick = () => aturTema(gelap() ? "terang" : "gelap"); // tombol ganti tema
   pasangKaca(); // kaca untuk menu
+  pembuka("My Portofolio"); // animasi pembuka, ganti tulisannya di sini
   try { // coba ambil semua data
     const baca = async (f) => { // alat baca file JSON
       const r = await fetch(f, { cache: "no-cache" }); // selalu tanya versi terbaru
@@ -120,7 +151,6 @@ async function mulai() { // langkah pertama
     document.title = `${cfg.nama || user.name || akun} | Portofolio`; // judul tab
     $("#merek").textContent = cfg.nama || user.name || akun; // nama di menu
     addEventListener("hashchange", () => { if (/^(#\/.*)?$/.test(location.hash)) tampil(); }); // pindah halaman
-    pembuka(cfg.nama || user.name || akun); // animasi pembuka
     tampil(); // tampilkan
   } catch (e) { // kalau ada yang gagal
     $("#isi").innerHTML = `<p class="kaca panel">${aman(e.message)}</p>`; // bilang masalahnya
