@@ -1,160 +1,122 @@
-const $ = (s) => document.querySelector(s); // alat cari satu benda di halaman
-const aman = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); // bikin tulisan jinak, tidak jadi kode
-const linkAman = (u) => /^(https?:|mailto:)/.test(u) ? aman(u) : "#"; // hanya alamat yang wajar
-let cfg, user, akun, repos = [], kacaList = []; // kotak penyimpan data
-const gelap = () => document.documentElement.dataset.tema === "gelap"; // lagi gelap atau tidak?
+// Isi halaman dibaca dari config.json (setelan kamu) dan data.json (hasil ekstraksi GitHub).
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const safeUrl = (u) => (/^(https?:|mailto:)/i.test(u) ? esc(u) : "#");
+const date = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+let cfg = {}, db = { repos: [] }, repos = [], lastScroll = 0;
 
-const antre = new Set(); // daftar tunggu yang mau diberi kaca
-let sibuk = false; // apakah antrean sedang jalan
+// tema
+const themeBtn = $("#theme");
+function setTheme(t) { document.documentElement.dataset.theme = t; themeBtn.textContent = t === "dark" ? "Light" : "Dark"; themeBtn.setAttribute("aria-label", t === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"); try { localStorage.setItem("theme", t); } catch {} }
+setTheme(document.documentElement.dataset.theme || "dark");
+themeBtn.onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+// intro hanya sekali per kunjungan
+try { if (sessionStorage.getItem("intro")) document.documentElement.classList.add("seen"); sessionStorage.setItem("intro", "1"); } catch {}
+$("#intro").onclick = () => document.documentElement.classList.add("seen");
+$("#year").textContent = new Date().getFullYear();
 
-function buatKaca(el) { // buat satu kaca
-    const g = LiquidGlass.create({ // buat kaca dengan setelan standar pustaka
-      element: el, // tempel di benda ini
-      width: "auto", height: "auto", // ukuran ikut isinya
-      radius: el.matches(".tombol") ? 999 : 24, // tombol bulat, kotak agak bulat
-      blur: 2, fallbackBlur: 5, // TIDAK pakai buram sama sekali
-      appearance: gelap() ? "dark" : "light", // ikut tema
-      refraction: 56, // bengkokan di tepi dibuat kuat (bawaan 26)
-      bezel: 30, // tepi lengkung dibuat lebar
-      ior: 1.9, // kaca lebih "padat", cahaya makin belok
-      thickness: 34, // kaca lebih tebal (bawaan 18)
-      dispersion: 0, // pelangi tipis, batasnya 0 sampai 0.4
-      aberration: 0, // geser merah dan biru, batasnya 0 sampai 12
-      chrome: 0, // pantulan logam di tepi, batasnya 0 sampai 1.5
-      press: false, // tidak membal saat ditekan
-      touchGlow: 0, // tidak ada cahaya yang mengikuti jari
-    }); // selesai membuat
-    kacaList.push({ el, g }); // catat supaya bisa diubah nanti
-} // selesai fungsi
+// README: ubah ke HTML lalu saring dengan daftar izin
+const TAGS = new Set("a b blockquote br code del details div em h1 h2 h3 h4 h5 h6 hr i img input kbd li ol p pre s span strong sub summary sup table tbody td th thead tr ul".split(" "));
+const DROP = new Set("script style iframe object embed form svg math template noscript".split(" "));
+const ATTRS = new Set("href src alt title width height align colspan rowspan open type checked disabled".split(" "));
+function readme(repo) {
+  const raw = `https://raw.githubusercontent.com/${db.akun}/${repo.name}/HEAD/`, blob = `https://github.com/${db.akun}/${repo.name}/blob/HEAD/`;
+  const doc = new DOMParser().parseFromString(marked.parse(repo.readme || ""), "text/html"); // dokumen mati: tidak ada yang dijalankan
+  doc.body.querySelectorAll("*").forEach((el) => {
+    const tag = el.localName;
+    if (DROP.has(tag)) return el.remove();
+    if (!TAGS.has(tag) || (tag === "input" && el.getAttribute("type") !== "checkbox")) return el.replaceWith(...el.childNodes);
+    [...el.attributes].forEach((a) => { if (!ATTRS.has(a.name)) el.removeAttribute(a.name); });
+    for (const name of ["href", "src"]) {
+      const v = el.getAttribute(name); if (v === null) continue;
+      let u; try { u = new URL(v, name === "src" ? raw : blob); } catch { u = null; }
+      if (v.startsWith("#") || !u || !/^(https?|mailto):$/.test(u.protocol)) el.removeAttribute(name); else el.setAttribute(name, u.href);
+    }
+    if (tag === "img") el.setAttribute("loading", "lazy");
+    if (tag === "input") el.setAttribute("disabled", "");
+  });
+  return doc.body;
+}
 
-function lepasKaca(el) { // copot kaca biar HP tidak capek
-  antre.delete(el); // keluarkan dari antrean
-  kacaList = kacaList.filter((k) => k.el !== el || (k.g.destroy(), false)); // hancurkan kacanya
-} // selesai fungsi
+const langs = (r) => Object.entries(r.bahasa && Object.keys(r.bahasa).length ? r.bahasa : r.language ? { [r.language]: 1 } : {}).sort((a, b) => b[1] - a[1]);
+// status dari config.json > statusRepo; kalau kosong, dilihat dari kapan terakhir diubah
+const status = (r) => cfg.statusRepo?.[r.name] || (Date.now() - new Date(r.pushed_at) < 90 * 864e5 ? "IN DEVELOPMENT" : "ARCHIVED");
+const pad = (n) => String(n).padStart(3, "0");
 
-function giliran() { // pasang satu kaca tiap satu gambar layar, supaya tidak macet
-  const el = antre.values().next().value; // ambil yang paling depan
-  if (!el) return (sibuk = false); // antrean habis
-  antre.delete(el); // keluarkan
-  if (el.isConnected && !el.classList.contains("liquid-glass")) buatKaca(el); // pasang kalau belum ada
-  requestAnimationFrame(giliran); // lanjut berikutnya
-} // selesai fungsi
+function plate(r, i) {
+  const shot = [...readme(r).querySelectorAll("img[src]")].find((im) => !/shields\.io|badge|actions\/workflows/i.test(im.src));
+  const l = langs(r);
+  return `<div class="plate"><span class="index">PROJECT ${pad(i + 1)}</span><b aria-hidden="true">${esc(r.name[0].toUpperCase())}</b>
+    <div class="ratio" aria-hidden="true">${l.map(([, n]) => `<i style="flex:${Number(n) || 1}"></i>`).join("")}</div>
+    ${shot ? `<img src="${safeUrl(shot.src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>`;
+}
+const card = (r) => { const i = repos.indexOf(r); return `<a class="work" href="#/project/${encodeURIComponent(r.name)}">${plate(r, i)}
+  <h3>${esc(r.name.replace(/-+$/, ""))}</h3><p>${esc(r.description?.trim() || "Belum ada deskripsi.")}</p>
+  <div class="meta"><span>${esc(langs(r).slice(0, 3).map(([n]) => n).join(", ") || "Dokumentasi")} · ${new Date(r.pushed_at).getFullYear()}</span><span class="status">${esc(status(r))}</span></div></a>`; };
 
-const mata = new IntersectionObserver((daftar) => { // mengawasi benda mana yang kelihatan
-  daftar.forEach(({ target, isIntersecting }) => { // periksa satu satu
-    if (isIntersecting) antre.add(target); else lepasKaca(target); // terlihat: antre, jauh: copot
-  }); // selesai periksa
-  if (!sibuk && antre.size) { sibuk = true; requestAnimationFrame(giliran); } // jalankan antrean
-}, { rootMargin: "120px" }); // mulai sedikit sebelum masuk layar
+function home() {
+  $("#worklist").innerHTML = repos.length ? repos.map(card).join("") : `<p class="note">Belum ada repo. Jalankan “node scripts/ambil-data.mjs”.</p>`;
+  $("#bio").textContent = cfg.deskripsi || db.user?.bio || "";
+  const facts = { Lokasi: cfg.lokasi || db.user?.location, "Repo publik": repos.length, Keahlian: (cfg.keahlian || []).join(", "), ...cfg.metadata };
+  $("#facts").innerHTML = Object.entries(facts).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  const log = repos.flatMap((r) => (r.commit?.length ? r.commit : [{ pesan: "Pembaruan terakhir", tanggal: r.pushed_at, url: r.html_url }]).map((c) => ({ ...c, r }))).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 8);
+  $("#loglist").innerHTML = log.map((c) => `<li><small>${date(c.tanggal)} · ${esc(status(c.r))}</small><a href="${safeUrl(c.url)}">${esc(c.pesan)}</a><small>${esc(c.r.name)}</small></li>`).join("");
+  if (db.diambil) $("#stamp").textContent = `Data GitHub diambil ${date(db.diambil)}, diperbarui tiap ${Math.max(1, Number(cfg.perbaruiTiapHari) || 3)} hari.`;
+  const others = Object.entries({ GitHub: cfg.github, ...cfg.tautan }).filter(([, u]) => u);
+  const anchors = others.map(([n, u]) => `<a href="${safeUrl(u)}">${esc(n)}</a>`).join("");
+  $("#links").innerHTML = (cfg.email ? `<a class="cta" href="mailto:${esc(cfg.email)}">SEND AN EMAIL</a>` : "") + anchors + (cfg.email ? `<span class="mail">${esc(cfg.email)}</span>` : "");
+  $("#footlinks").innerHTML = `<a href="#works">Works</a><a href="#about">About</a><a href="#contact">Contact</a>` + anchors;
+  reveal(document.body);
+}
 
-function pasangKaca() { // daftarkan semua yang bertanda "kaca"
-  kacaList.filter((k) => !k.el.isConnected).forEach((k) => { mata.unobserve(k.el); lepasKaca(k.el); }); // bersihkan halaman lama
-  document.querySelectorAll(".kaca").forEach((el) => mata.observe(el)); // awasi
-} // selesai fungsi
+function detail(r) {
+  const i = repos.indexOf(r), k = cfg.studiKasus?.[r.name] || {}, l = langs(r), total = l.reduce((a, [, n]) => a + Number(n), 0);
+  const block = (title, html) => (html ? `<section><h2>${title}</h2>${html}</section>` : "");
+  const text = (v) => (Array.isArray(v) ? `<ul class="readme">${v.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : v ? `<p class="readme">${esc(v)}</p>` : "");
+  const related = repos.filter((x) => x !== r).sort((a, b) => (b.language === r.language) - (a.language === r.language)).slice(0, 2);
+  const el = $("#detail");
+  el.innerHTML = `<a class="back" href="#works">Back to Selected Works</a>
+    <h1>${esc(r.name.replace(/-+$/, ""))}</h1><p class="status">${esc(status(r))}</p>${plate(r, i)}
+    ${block("Overview", text(k.ringkasan || r.description?.trim()))}
+    ${block("Design &amp; engineering approach", text(k.pendekatan))}
+    ${block("Architecture &amp; implementation", text(k.arsitektur) + (l.length && r.bahasa ? `<p class="note">${l.map(([n, v]) => `${esc(n)} ${((v / total) * 100).toFixed(1)}%`).join(", ")}</p>` : ""))}
+    ${block("Key features", text(k.fitur))}
+    ${block("Challenges and decisions", text(k.tantangan))}
+    <section><h2>Documentation</h2><div class="readme" id="doc"></div></section>
+    ${block("Current status", `<p class="readme">${esc(status(r))}, terakhir diubah ${date(r.pushed_at)}.</p><p class="actions" style="margin-top:20px"><a href="${safeUrl(r.html_url)}">Buka repository</a>${r.homepage ? `<a href="${safeUrl(r.homepage)}">Lihat demo</a>` : ""}</p>`)}
+    ${block("Related projects", related.length ? `<div class="works">${related.map(card).join("")}</div>` : "")}
+    <section><a class="back" href="#works">Back to Selected Works</a></section>`;
+  const body = readme(r);
+  $("#doc").append(...(body.childNodes.length ? body.childNodes : ["Repo ini belum punya README."]));
+  reveal(el);
+}
 
-const mataGambar = new IntersectionObserver((daftar) => daftar.forEach((d) => { // gambar kartu dicari saat hampir terlihat
-  if (d.isIntersecting) { mataGambar.unobserve(d.target); isiGambar(d.target); } // cukup sekali
-}), { rootMargin: "200px" }); // sedikit lebih awal
+let inDetail = false;
+function route() {
+  const m = location.hash.match(/^#\/project\/(.+)$/);
+  let r; try { r = m && repos.find((x) => x.name === decodeURIComponent(m[1])); } catch {}
+  if (r && !inDetail) lastScroll = scrollY;
+  const leaving = inDetail && !r; inDetail = !!r;
+  $("#home").hidden = !!r; $("#detail").hidden = !r;
+  document.title = r ? `${r.name} · Iky` : "Iky · Engineer & Architect";
+  if (r) { detail(r); scrollTo({ top: 0, behavior: "instant" }); $("#main").focus({ preventScroll: true }); }
+  else if (leaving) { const id = location.hash.slice(1); id === "works" && lastScroll ? scrollTo({ top: lastScroll, behavior: "instant" }) : document.getElementById(id)?.scrollIntoView({ behavior: "instant" }); }
+}
 
-function aturTema(t) { // ganti terang atau gelap
-  document.documentElement.dataset.tema = t; // pasang tanda tema
-  $("#tema").textContent = t === "gelap" ? "Mode terang" : "Mode gelap"; // ganti tulisan tombol
-  try { localStorage.setItem("tema", t); } catch {} // ingat pilihan
-  kacaList.forEach((k) => k.g.set({ appearance: t === "gelap" ? "dark" : "light" })); // kaca ikut berubah
-} // selesai fungsi
+// penanda bagian aktif di menu
+const spy = new IntersectionObserver((list) => list.forEach((e) => { if (!e.isIntersecting) return; document.querySelectorAll(".nav nav a").forEach((a) => (a.getAttribute("href") === "#" + e.target.id ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("#home section").forEach((s) => spy.observe(s));
 
-function bacaReadme(nama) { // ambil README dari database
-  const dasar = `https://raw.githubusercontent.com/${akun}/${nama}/HEAD/`; // alamat untuk gambar di README
-  return { teks: repos.find((r) => r.name === nama)?.readme || "", dasar }; // isinya
-} // selesai fungsi
-
-function htmlReadme({ teks, dasar }) { // ubah README jadi tampilan aman
-  const kotak = document.createElement("div"); // kotak sementara
-  kotak.innerHTML = DOMPurify.sanitize(marked.parse(teks), { FORBID_TAGS: ["style", "form"] }); // ubah lalu bersihkan
-  kotak.querySelectorAll("img[src]").forEach((i) => { i.src = new URL(i.getAttribute("src"), dasar).href; }); // betulkan alamat gambar
-  kotak.querySelectorAll("a[href]").forEach((a) => { // betulkan alamat tautan
-    const h = a.getAttribute("href"); // baca alamatnya
-    if (h.startsWith("#")) return; // lompatan dalam README diurus hias.js
-    a.href = new URL(h, `https://github.com/${akun}/${dasar.split("/")[4]}/blob/HEAD/`).href; // arahkan ke GitHub
-  }); // selesai tautan
-  kotak.querySelectorAll("img").forEach((i) => { i.loading = "lazy"; i.decoding = "async"; }); // gambar dimuat saat perlu
-  return kotak; // kasih kotaknya
-} // selesai fungsi
-
-async function isiGambar(el) { // cari gambar kecil untuk satu kartu
-  const gbr = [...htmlReadme(bacaReadme(el.dataset.repo)).querySelectorAll("img")].find((i) => !/shields\.io|badge/i.test(i.src)); // gambar pertama yang bukan lencana
-  if (!gbr) return; // tidak ada, biarkan ikon kosong
-  const baru = new Image(); // siapkan gambar
-  baru.className = "gambar"; // beri baju
-  baru.alt = `Pratinjau ${el.dataset.repo}`; // keterangan untuk pembaca layar
-  baru.onload = () => el.replaceWith(baru); // kalau berhasil dimuat, tukar
-  baru.src = gbr.src; // mulai muat
-} // selesai fungsi
-
-function beranda() { // gambar halaman utama
-  const bahasa = {}; // hitungan bahasa
-  repos.forEach((r) => { if (r.language) bahasa[r.language] = (bahasa[r.language] || 0) + 1; }); // hitung tiap bahasa
-  const tautan = Object.entries({ GitHub: cfg.github, Email: cfg.email && `mailto:${cfg.email}`, ...cfg.tautan }).filter(([, u]) => u); // tautan yang terisi saja
-  const data = { Lokasi: cfg.lokasi || user.location, "Repo publik": repos.length, Pengikut: user.followers, ...cfg.metadata }; // data yang dipamerkan
-  $("#isi").innerHTML = ` 
-    <header class="kaca panel profil"><img class="foto" src="${aman(user.avatar_url)}" alt="Foto profil"><div>
-      <h1>${aman(cfg.nama || user.name || akun)}</h1><p>${aman(cfg.jabatan)}</p><p>${aman(cfg.deskripsi || user.bio)}</p>
-      <div class="baris">${tautan.map(([n, u]) => `<a class="kaca tombol" href="${linkAman(u)}">${aman(n)}</a>`).join("")}</div></div></header>
-    <section class="kaca panel"><h2>Tentang</h2><dl>${Object.entries(data).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${aman(k)}</dt><dd>${aman(v)}</dd>`).join("")}</dl></section>
-    <section class="kaca panel"><h2>Bahasa dan keahlian</h2><div class="baris">${(cfg.keahlian || []).map((k) => `<span class="kaca tombol">${aman(k)}</span>`).join("")}</div>
-      <div class="pita">${Object.entries(bahasa).map(([b, n]) => `<i style="flex:${n};--w:${warna(b)}" title="${aman(b)}"></i>`).join("")}</div>
-      <p>Dari repo: ${Object.entries(bahasa).sort((a, b) => b[1] - a[1]).map(([b, n]) => `${aman(b)} (${n})`).join(", ") || "belum ada"}</p></section>
-    <section class="panel"><h2>Proyek</h2><div class="kisi">${repos.map((r) => `
-      <a class="kaca kartu" href="#/proyek/${encodeURIComponent(r.name)}">
-        <div class="gambar kosong" data-repo="${aman(r.name)}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h18v14H3zM3 17l5-5 4 4M14 14l2-2 5 5M4 4l16 16"/></svg><small>Gambar tidak tersedia</small></div>
-        <h3>${aman(r.name)}</h3><p>${aman(r.description || "Belum ada deskripsi.")}</p><div class="kaki">${r.language ? `<span><i class="titik" style="--w:${warna(r.language)}"></i>${aman(r.language)}</span>` : ""}<span>★ ${r.stargazers_count}</span><span>${new Date(r.pushed_at).toLocaleDateString("id-ID", { month: "short", year: "numeric" })}</span></div></a>`).join("")}</div></section>`; // selesai menyusun tampilan
-  document.querySelectorAll("[data-repo]").forEach((el) => mataGambar.observe(el)); // gambar menyusul saat terlihat
-} // selesai fungsi
-
-async function proyek(nama) { // gambar halaman satu proyek
-  const r = repos.find((x) => x.name === nama); // cari repo itu
-  if (!r) return beranda(); // tidak ada, pulang
-  $("#isi").innerHTML = `<header class="buram panel"><h2>${aman(r.name)}</h2><p>${aman(r.description)}</p>
-    <dl><dt>Bahasa</dt><dd>${aman(r.language || "-")}</dd><dt>Bintang</dt><dd>${r.stargazers_count}</dd><dt>Diperbarui</dt><dd>${new Date(r.pushed_at).toLocaleDateString("id-ID")}</dd></dl></header>
-    <div class="baris"><a class="kaca tombol" href="#/">Kembali</a><a class="kaca tombol" href="${linkAman(r.html_url)}">Buka di GitHub</a>${r.homepage ? `<a class="kaca tombol" href="${linkAman(r.homepage)}">Lihat demo</a>` : ""}</div>
-    <article class="buram panel readme" id="readme">Memuat README…</article>`; // selesai menyusun
-  pasangKaca(); // pasang kaca
-  const isi = htmlReadme(bacaReadme(r.name)); // ambil README
-  $("#readme")?.replaceChildren(...(isi.childNodes.length ? isi.childNodes : ["Repo ini belum punya README."])); // tampilkan
-  hiasReadme($("#readme")); // rapikan seperti GitHub
-} // selesai fungsi
-
-async function tampil() { // pilih halaman sesuai alamat
-  const cocok = location.hash.match(/^#\/proyek\/(.+)$/); // apakah minta proyek?
-  if (cocok) await proyek(decodeURIComponent(cocok[1])); else beranda(); // gambar halamannya
-  pasangKaca(); // pasang kaca
-  scrollTo(0, 0); // naik ke atas
-} // selesai fungsi
-
-async function mulai() { // langkah pertama
-  let simpan = null; // pilihan tema lama
-  try { simpan = localStorage.getItem("tema"); } catch {} // baca simpanan
-  aturTema(simpan || "terang"); // bawaan: putih
-  $("#tema").onclick = () => aturTema(gelap() ? "terang" : "gelap"); // tombol ganti tema
-  pasangKaca(); // kaca untuk menu
-  pembuka("My Portofolio"); // animasi pembuka, ganti tulisannya di sini
-  try { // coba ambil semua data
-    const baca = async (f) => { // alat baca file JSON
-      const r = await fetch(f, { cache: "no-cache" }); // selalu tanya versi terbaru
-      if (!r.ok) throw new Error(`${f} belum ada. Jalankan: node scripts/ambil-data.mjs`); // beri petunjuk
-      return r.json(); // hasilnya
-    }; // selesai alat
-    const [setelan, db] = await Promise.all([baca("config.json"), baca("data.json")]); // baca dua file
-    cfg = setelan; // setelan kamu
-    ({ akun, user } = db); // profil dari database
-    repos = db.repos.filter((r) => !(cfg.sembunyikanRepo || []).includes(r.name)); // buang yang disembunyikan
-    document.title = `${cfg.nama || user.name || akun} | Portofolio`; // judul tab
-    $("#merek").textContent = cfg.nama || user.name || akun; // nama di menu
-    addEventListener("hashchange", () => { if (/^(#\/.*)?$/.test(location.hash)) tampil(); }); // pindah halaman
-    tampil(); // tampilkan
-  } catch (e) { // kalau ada yang gagal
-    $("#isi").innerHTML = `<p class="kaca panel">${aman(e.message)}</p>`; // bilang masalahnya
-    pasangKaca(); // tetap pakai kaca
-  } // selesai
-} // selesai fungsi
-mulai(); // jalankan!
+(async () => {
+  try {
+    const read = async (f) => { const r = await fetch(f, { cache: "no-cache" }); if (!r.ok) throw Error(f); return r.json(); };
+    [cfg, db] = window.__DATA || (await Promise.all([read("config.json"), read("data.json")]));
+    repos = db.repos.filter((r) => !(cfg.sembunyikanRepo || []).includes(r.name));
+    home(); addEventListener("hashchange", route); route();
+    if (location.hash && !location.hash.startsWith("#/")) document.querySelector(location.hash)?.scrollIntoView();
+  } catch (e) {
+    console.warn(e);
+    $("#worklist").innerHTML = `<p class="note">Data belum bisa dibaca. Buka lewat server (python3 -m http.server), bukan langsung dari file.</p>`;
+  }
+})();

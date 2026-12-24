@@ -1,22 +1,103 @@
-<!doctype html> <!-- ini halaman web -->
-<html lang="id"> <!-- bahasanya Indonesia -->
-<head> <!-- kepala: tempat pengaturan -->
-  <meta charset="utf-8"> <!-- biar semua huruf terbaca -->
-  <meta name="viewport" content="width=device-width,initial-scale=1"> <!-- pas di layar HP -->
-  <title>Portofolio</title> <!-- judul di tab, nanti diganti JS -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap"> <!-- ambil huruf cantik -->
-  <link rel="stylesheet" href="style.css"> <!-- ambil baju (warna dan bentuk) -->
-  <link rel="stylesheet" href="hias.css"> <!-- hiasan README dan animasi -->
-</head> <!-- kepala selesai -->
-<body> <!-- badan: yang kelihatan -->
-  <div class="latar" aria-hidden="true"><i></i><i></i><i></i></div> <!-- bentuk warna di belakang, supaya kaca punya yang dibiaskan -->
-  <nav class="kaca bar"><a href="#/" id="merek">Portofolio</a><button class="kaca tombol" id="tema">Mode gelap</button></nav> <!-- menu atas -->
-  <main id="isi"><p class="kaca panel">Sedang mengambil data…</p></main> <!-- isi halaman ditaruh di sini -->
-  <script src="vendor/liquid-glass.umd.js"></script> <!-- mesin kaca cair dari repo sendiri -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script> <!-- pengubah README jadi tampilan -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script> <!-- sapu pembersih kode jahat -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script> <!-- pewarna kode -->
-  <script src="hias.js"></script> <!-- tukang hias -->
-  <script src="app.js"></script> <!-- otak halaman -->
-</body> <!-- badan selesai -->
-</html> <!-- halaman selesai -->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Iky · Engineer &amp; Architect</title>
+  <meta name="description" content="Portofolio Iky: sistem, struktur, dan eksperimen.">
+  <link rel="stylesheet" href="style.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <div id="intro" aria-hidden="true">
+    <p class="intro-id">IKY — ENGINEER &amp; ARCHITECT</p>
+    <p class="intro-line">A DIGITAL SPACE FOR SYSTEMS, STRUCTURES, AND EXPERIMENTS</p>
+    <p class="intro-state">INITIALIZING EXPERIENCE</p>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="#top">IKY</a>
+    <nav aria-label="Utama">
+      <a href="#works">Works</a><a href="#about">About</a><a href="#capabilities">Capabilities</a><a href="#log">Log</a><a href="#contact">Contact</a>
+    </nav>
+    <button id="theme" type="button">Light</button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="home">
+      <section class="hero" id="top">
+        <div class="stage" id="stage" tabindex="0" role="img" aria-label="THE CONTINUUM / 001, patung pita logam cair. Seret atau gunakan tombol panah untuk memutar, ketuk untuk membuat riak.">
+          <canvas id="gl"></canvas>
+          <img id="fallback" src="assets/fallback.webp" alt="" hidden>
+        </div>
+        <div class="hero-title">
+          <p class="eyebrow">DIGITAL ARTIFACT / 001</p>
+          <h1>THE CONTINUUM</h1>
+          <p class="descriptor">A study of form, systems, and continuity.</p>
+        </div>
+        <div class="hero-foot">
+          <p>ENGINEERING · ARCHITECTURE · DIGITAL EXPERIMENTS</p>
+          <p class="hint"><span id="hint">Seret untuk memutar, ketuk untuk riak</span> <button type="button" id="reset" hidden>Kembalikan tampak depan</button></p>
+          <a href="#works">SCROLL TO EXPLORE</a>
+        </div>
+      </section>
+
+      <section class="block" id="works">
+        <h2>Selected Works</h2>
+        <div class="works" id="worklist"><p class="note">Sedang mengambil data…</p></div>
+      </section>
+
+      <section class="block split" id="about">
+        <h2>About</h2>
+        <div>
+          <p class="lead">I build systems and digital experiences through engineering, architecture, and experimentation.</p>
+          <p id="bio"></p>
+          <dl id="facts"></dl>
+        </div>
+      </section>
+
+      <section class="block" id="philosophy" aria-label="Philosophy">
+        <p class="creed">Systems before surface.</p>
+        <p class="creed">Structure gives form.</p>
+        <p class="creed">Experiments create new possibilities.</p>
+        <p class="creed">Precision should remain understandable.</p>
+      </section>
+
+      <section class="block split" id="capabilities">
+        <h2>Capabilities</h2>
+        <dl class="caps">
+          <dt>Engineering</dt><dd>Software systems, architecture, implementation, optimization.</dd>
+          <dt>Web &amp; Interaction</dt><dd>Frontend development, interface systems, responsive experiences.</dd>
+          <dt>Research &amp; Experimentation</dt><dd>Prototyping, technical exploration, performance investigation.</dd>
+          <dt>Tools &amp; Workflow</dt><dd>Version control, documentation, testing, iterative development.</dd>
+        </dl>
+      </section>
+
+      <section class="block split" id="log">
+        <div><h2>Development Log</h2><p class="note" id="stamp"></p></div>
+        <ol id="loglist"></ol>
+      </section>
+
+      <section class="block" id="contact">
+        <p class="ask">HAVE A PROJECT OR IDEA?</p>
+        <h2 class="connect">LET’S CONNECT.</h2>
+        <p class="actions" id="links"></p>
+      </section>
+    </div>
+    <article id="detail" hidden></article>
+  </main>
+
+  <footer>
+    <p>IKY — ENGINEER &amp; ARCHITECT</p>
+    <p id="footlinks"></p>
+    <p>© <span id="year"></span></p>
+  </footer>
+
+  <script src="vendor/marked.umd.js"></script>
+  <script src="artefak.js"></script>
+  <script src="reveal.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
