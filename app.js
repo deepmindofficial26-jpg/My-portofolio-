@@ -45,7 +45,7 @@ function htmlReadme({ teks, dasar }) { // ubah README jadi tampilan aman
   kotak.querySelectorAll("img[src]").forEach((i) => { i.src = new URL(i.getAttribute("src"), dasar).href; }); // betulkan alamat gambar
   kotak.querySelectorAll("a[href]").forEach((a) => { // betulkan alamat tautan
     const h = a.getAttribute("href"); // baca alamatnya
-    if (h.startsWith("#")) return a.removeAttribute("href"); // lompatan dalam README dimatikan
+    if (h.startsWith("#")) return; // lompatan dalam README diurus hias.js
     a.href = new URL(h, `https://github.com/${akun}/${dasar.split("/")[4]}/blob/HEAD/`).href; // arahkan ke GitHub
   }); // selesai tautan
   return kotak; // kasih kotaknya
@@ -72,11 +72,12 @@ function beranda() { // gambar halaman utama
       <div class="baris">${tautan.map(([n, u]) => `<a class="kaca tombol" href="${linkAman(u)}">${aman(n)}</a>`).join("")}</div></div></header>
     <section class="kaca panel"><h2>Tentang</h2><dl>${Object.entries(data).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${aman(k)}</dt><dd>${aman(v)}</dd>`).join("")}</dl></section>
     <section class="kaca panel"><h2>Bahasa dan keahlian</h2><div class="baris">${(cfg.keahlian || []).map((k) => `<span class="kaca tombol">${aman(k)}</span>`).join("")}</div>
+      <div class="pita">${Object.entries(bahasa).map(([b, n]) => `<i style="flex:${n};--w:${warna(b)}" title="${aman(b)}"></i>`).join("")}</div>
       <p>Dari repo: ${Object.entries(bahasa).sort((a, b) => b[1] - a[1]).map(([b, n]) => `${aman(b)} (${n})`).join(", ") || "belum ada"}</p></section>
     <section class="panel"><h2>Proyek</h2><div class="kisi">${repos.map((r) => `
       <a class="kaca kartu" href="#/proyek/${encodeURIComponent(r.name)}">
         <div class="gambar kosong" data-repo="${aman(r.name)}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h18v14H3zM3 17l5-5 4 4M14 14l2-2 5 5M4 4l16 16"/></svg><small>Gambar tidak tersedia</small></div>
-        <h3>${aman(r.name)}</h3><p>${aman(r.description || "Belum ada deskripsi.")}</p><small>${aman(r.language)}</small></a>`).join("")}</div></section>`; // selesai menyusun tampilan
+        <h3>${aman(r.name)}</h3><p>${aman(r.description || "Belum ada deskripsi.")}</p><div class="kaki">${r.language ? `<span><i class="titik" style="--w:${warna(r.language)}"></i>${aman(r.language)}</span>` : ""}<span>★ ${r.stargazers_count}</span><span>${new Date(r.pushed_at).toLocaleDateString("id-ID", { month: "short", year: "numeric" })}</span></div></a>`).join("")}</div></section>`; // selesai menyusun tampilan
   document.querySelectorAll("[data-repo]").forEach(isiGambar); // isi gambar tiap kartu
 } // selesai fungsi
 
@@ -90,6 +91,7 @@ async function proyek(nama) { // gambar halaman satu proyek
   pasangKaca(); // pasang kaca
   const isi = htmlReadme(bacaReadme(r.name)); // ambil README
   $("#readme")?.replaceChildren(...(isi.childNodes.length ? isi.childNodes : ["Repo ini belum punya README."])); // tampilkan
+  hiasReadme($("#readme")); // rapikan seperti GitHub
 } // selesai fungsi
 
 async function tampil() { // pilih halaman sesuai alamat
@@ -118,6 +120,7 @@ async function mulai() { // langkah pertama
     document.title = `${cfg.nama || user.name || akun} | Portofolio`; // judul tab
     $("#merek").textContent = cfg.nama || user.name || akun; // nama di menu
     addEventListener("hashchange", () => { if (/^(#\/.*)?$/.test(location.hash)) tampil(); }); // pindah halaman
+    pembuka(cfg.nama || user.name || akun); // animasi pembuka
     tampil(); // tampilkan
   } catch (e) { // kalau ada yang gagal
     $("#isi").innerHTML = `<p class="kaca panel">${aman(e.message)}</p>`; // bilang masalahnya
