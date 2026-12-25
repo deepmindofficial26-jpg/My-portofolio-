@@ -16,7 +16,10 @@
     "Status": "Terbuka untuk kolaborasi",
     "Fokus": "Web dan AI"
   },
-  "perbaruiTiapHari": 3,
+  "bentukAwal": 1,
+  "lockobject": true,
+  "kualitas": "high",
+  "perbaruiTiapHari": 1,
   "sembunyikanRepo": [],
   "statusRepo": {
     "LLM-Arch-And-Train": "EXPERIMENT"

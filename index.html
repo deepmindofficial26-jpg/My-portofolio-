@@ -28,9 +28,12 @@
   <main id="main" tabindex="-1">
     <div id="home">
       <section class="hero" id="top">
-        <div class="stage" id="stage" tabindex="0" role="img" aria-label="THE CONTINUUM / 001, patung pita logam cair. Seret atau gunakan tombol panah untuk memutar, ketuk untuk membuat riak.">
+        <div class="stage" id="stage" tabindex="0" role="img" aria-label="THE CONTINUUM / 001, patung logam cair yang berubah di antara empat bentuk. Seret atau tombol panah untuk memutar, ketuk untuk riak, Enter untuk bentuk berikutnya.">
           <canvas id="gl"></canvas>
           <img id="fallback" src="assets/fallback.webp" alt="" hidden>
+        </div>
+        <div class="seq" id="seq" role="group" aria-label="Urutan bentuk">
+          <button type="button" aria-label="Shape 01" disabled>01</button><button type="button" aria-label="Shape 02" disabled>02</button><button type="button" aria-label="Shape 03" disabled>03</button><button type="button" aria-label="Shape 04" disabled>04</button>
         </div>
         <div class="hero-title">
           <p class="eyebrow">DIGITAL ARTIFACT / 001</p>
@@ -39,7 +42,7 @@
         </div>
         <div class="hero-foot">
           <p>ENGINEERING · ARCHITECTURE · DIGITAL EXPERIMENTS</p>
-          <p class="hint"><span id="hint">Seret untuk memutar, ketuk untuk riak</span> <button type="button" id="reset" hidden>Kembalikan tampak depan</button></p>
+          <p class="hint"><span id="hint">Seret untuk memutar, ketuk objek untuk riak</span> <button type="button" id="reset" hidden>Kembalikan tampak depan</button></p>
           <a href="#works">SCROLL TO EXPLORE</a>
         </div>
       </section>
@@ -95,9 +98,12 @@
     <p>© <span id="year"></span></p>
   </footer>
 
+  <div id="lens" aria-hidden="true"></div>
+
   <script src="vendor/marked.umd.js"></script>
   <script src="artefak.js"></script>
   <script src="reveal.js"></script>
   <script src="app.js"></script>
+  <script src="lens.js"></script>
 </body>
 </html>

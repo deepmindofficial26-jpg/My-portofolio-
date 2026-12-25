@@ -20,10 +20,21 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
   `"NamaRepo": { "pendekatan": "...", "arsitektur": "...", "fitur": ["..."], "tantangan": "..." }`
 - `tautan`: LinkedIn, Instagram (yang kosong tidak ditampilkan).
 
-## Animasi gulir
-`reveal.js` mengatur elemen mana yang dianimasikan (`TITLES`, `TEXT`, `ITEMS`). Otomatis mati kalau perangkat meminta gerak dikurangi.
+## Setelan objek 3D (config.json)
+| Kunci | Isi | Arti |
+|---|---|---|
+| `bentukAwal` | `1` sampai `4` | Bentuk yang tampil pertama. Ia bertukar tempat dengan bentuk 1. Contoh `3`: urutan jadi 3, 2, 1, 4. |
+| `lockobject` | `true` / `false` | `true`: bentuk tidak berganti sendiri, hanya saat 01-04 ditekan (atau Enter). |
+| `kualitas` | `low`, `medium`, `high`, `ultra`, `extreme` atau `1`-`5` | Ketajaman objek. Makin tinggi makin berat dan makin lama menajam. |
 
-## Objek 3D
-`artefak.js`, konstanta `LIQUID`: `gelombang` (perubahan bentuk), `riakHalus`, `riakKetuk`, `kental`, `pegas`.
-Bentuknya ada di `assets/continuum.bin`, dibuat dari kontur gambar asli.
-Tampak depan memakai gambar asli sebagai dasar; saat diputar, pantulan studio dihitung langsung.
+## Animasi
+- `artefak.js`: urutan Shape 01 > 02 > 03 > 04 > 01. Konstanta `ATUR`: `diam` (lama tiap bentuk), `lebur` (lama perpindahan),
+  `alir`, `pusar`, `riak`, `kental`, `pegas`.
+- `assets/shape1.sdf` sampai `shape4.sdf`: volume 3D tiap bentuk (gzip).
+- `reveal.js`: Chromatic Lift Reveal (tulisan) dan Sculpted Rise (komponen).
+- `lens.js`: Adaptive Inverted Lens. Ukuran diatur di `R` dan `#lens` pada `style.css`.
+
+Mutu gambar: saat diam, objek dirender sekali dalam resolusi tinggi (dicicil, sekitar setengah detik).
+Saat diseret, beriak, atau melebur, resolusinya diturunkan supaya gerak tetap lancar.
+
+Butuh browser dengan WebGL2. Tanpa itu, yang tampil gambar diam.
