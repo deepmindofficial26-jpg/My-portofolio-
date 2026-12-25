@@ -39,6 +39,22 @@ function readme(repo) {
   return doc.body;
 }
 
+// menerima "2001-08-17", "17/08/2001", "2021-03", atau "2021"
+function tanggal(v) {
+  const s = String(v ?? "").trim(); let y, m, h, x;
+  if ((x = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/))) [, h, m, y] = x;
+  else if ((x = s.match(/^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/))) [, y, m, h] = x;
+  else return null;
+  const d = new Date(+y, (+m || 1) - 1, +h || 1);
+  if (d > new Date() || d.getMonth() !== (+m || 1) - 1) return null;
+  const dd = (n) => String(n).padStart(2, "0");
+  return { d, teks: h ? `${dd(h)} / ${dd(m)} / ${y}` : m ? `${dd(m)} / ${y}` : y };
+}
+function selisihTahun(d) {
+  const n = new Date();
+  return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0);
+}
+
 const langs = (r) => Object.entries(r.bahasa && Object.keys(r.bahasa).length ? r.bahasa : r.language ? { [r.language]: 1 } : {}).sort((a, b) => b[1] - a[1]);
 // status dari config.json > statusRepo; kalau kosong, dilihat dari kapan terakhir diubah
 const status = (r) => cfg.statusRepo?.[r.name] || (Date.now() - new Date(r.pushed_at) < 90 * 864e5 ? "IN DEVELOPMENT" : "ARCHIVED");
@@ -47,7 +63,7 @@ const pad = (n) => String(n).padStart(3, "0");
 function plate(r, i) {
   const shot = [...readme(r).querySelectorAll("img[src]")].find((im) => !/shields\.io|badge|actions\/workflows/i.test(im.src));
   const l = langs(r);
-  return `<div class="plate"><span class="index">PROJECT ${pad(i + 1)}</span><b aria-hidden="true">${esc(r.name[0].toUpperCase())}</b>
+  return `<div class="plate"><span class="index">PROJECT <span class="flux">${pad(i + 1)}</span></span><b aria-hidden="true">${esc(r.name[0].toUpperCase())}</b>
     <div class="ratio" aria-hidden="true">${l.map(([, n]) => `<i style="flex:${Number(n) || 1}"></i>`).join("")}</div>
     ${shot ? `<img src="${safeUrl(shot.src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>`;
 }
@@ -58,7 +74,12 @@ const card = (r) => { const i = repos.indexOf(r); return `<a class="work" href="
 function home() {
   $("#worklist").innerHTML = repos.length ? repos.map(card).join("") : `<p class="note">Belum ada repo. Jalankan “node scripts/ambil-data.mjs”.</p>`;
   $("#bio").textContent = cfg.deskripsi || db.user?.bio || "";
-  const facts = { Lokasi: cfg.lokasi || db.user?.location, "Repo publik": repos.length, Keahlian: (cfg.keahlian || []).join(", "), ...cfg.metadata };
+  // angka di About; isi "tanggalLahir" dan "mulaiEngineering" di config.json
+  const lahir = tanggal(cfg.tanggalLahir), mulai = tanggal(cfg.mulaiEngineering);
+  const dua = (n) => (n == null ? "––" : String(n).padStart(2, "0"));
+  $("#stats").innerHTML = [["Umur", lahir && selisihTahun(lahir.d), "tahun"], ["Pengalaman engineering", mulai && selisihTahun(mulai.d), "tahun"], ["Repo publik", repos.length, ""]]
+    .map(([label, n, satuan]) => `<div class="stat"><p><span class="flux">${dua(n)}</span>${satuan && n != null ? `<small>${satuan}</small>` : ""}</p><h3>${label}</h3></div>`).join("");
+  const facts = { Lokasi: cfg.lokasi || db.user?.location, "Tanggal lahir": lahir && lahir.teks, "Engineer sejak": mulai && mulai.teks, Keahlian: (cfg.keahlian || []).join(", "), ...cfg.metadata };
   $("#facts").innerHTML = Object.entries(facts).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
   const log = repos.flatMap((r) => (r.commit?.length ? r.commit : [{ pesan: "Pembaruan terakhir", tanggal: r.pushed_at, url: r.html_url }]).map((c) => ({ ...c, r }))).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 8);
   $("#loglist").innerHTML = log.map((c) => `<li><small>${date(c.tanggal)} · ${esc(status(c.r))}</small><a href="${safeUrl(c.url)}">${esc(c.pesan)}</a><small>${esc(c.r.name)}</small></li>`).join("");
@@ -68,6 +89,7 @@ function home() {
   $("#links").innerHTML = (cfg.email ? `<a class="cta" href="mailto:${esc(cfg.email)}">SEND AN EMAIL</a>` : "") + anchors + (cfg.email ? `<span class="mail">${esc(cfg.email)}</span>` : "");
   $("#footlinks").innerHTML = `<a href="#works">Works</a><a href="#about">About</a><a href="#contact">Contact</a>` + anchors;
   reveal(document.body);
+  flux(document.body);
 }
 
 function detail(r) {
@@ -90,6 +112,7 @@ function detail(r) {
   const body = readme(r);
   $("#doc").append(...(body.childNodes.length ? body.childNodes : ["Repo ini belum punya README."]));
   reveal(el);
+  flux(el);
 }
 
 let inDetail = false;

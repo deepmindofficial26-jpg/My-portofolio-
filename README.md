@@ -25,6 +25,9 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
 |---|---|---|
 | `bentukAwal` | `1` sampai `4` | Bentuk yang tampil pertama. Ia bertukar tempat dengan bentuk 1. Contoh `3`: urutan jadi 3, 2, 1, 4. |
 | `lockobject` | `true` / `false` | `true`: bentuk tidak berganti sendiri, hanya saat 01-04 ditekan (atau Enter). |
+| `detikPerPutaran` | angka, bawaan `36` | Lama satu putaran 360 derajat. `0`: objek diam, gambar dirender paling tajam. |
+| `tanggalLahir` | `"2001-08-17"` atau `"17/08/2001"` | Untuk Umur dan Tanggal lahir di About. |
+| `mulaiEngineering` | `"2021"`, `"2021-03"`, atau tanggal lengkap | Untuk Pengalaman engineering di About. |
 | `kualitas` | `low`, `medium`, `high`, `ultra`, `extreme` atau `1`-`5` | Ketajaman objek. Makin tinggi makin berat dan makin lama menajam. |
 
 ## Animasi
@@ -34,7 +37,7 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
 - `reveal.js`: Chromatic Lift Reveal (tulisan) dan Sculpted Rise (komponen).
 - `lens.js`: Adaptive Inverted Lens. Ukuran diatur di `R` dan `#lens` pada `style.css`.
 
-Mutu gambar: saat diam, objek dirender sekali dalam resolusi tinggi (dicicil, sekitar setengah detik).
+Mutu gambar: saat berputar, mutunya disesuaikan otomatis dengan kemampuan perangkat. Saat `detikPerPutaran` 0 dan diam, objek dirender sekali dalam resolusi tinggi (dicicil, sekitar setengah detik).
 Saat diseret, beriak, atau melebur, resolusinya diturunkan supaya gerak tetap lancar.
 
 Butuh browser dengan WebGL2. Tanpa itu, yang tampil gambar diam.

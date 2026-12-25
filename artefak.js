@@ -161,7 +161,15 @@ void main(){
   float fres=pow(1.-max(dot(n,v),0.),5.);
   float c=env*mix(.82,1.,fres)+fres*.07;
   c=c*1.3/(1.+c*.5);
-  vec3 col=vec3(c)*vec3(.97,.99,1.02)*mix(.6,1.,ao);
+  // Liquid Chrome Blue #8BA9C9: hanya mewarnai pantulan dari lampu samping, belakang, dan bawah.
+  // Lampu utama di atas tetap putih, jadi logamnya tidak berubah menjadi biru.
+  float biru = .85*box(rw,vec3(1,.1,.15),vec2(.55,1.1),.45)
+             + box(rw,vec3(-.6,-.4,-.8),vec2(1.0,.5),.4)
+             + .8*box(rw,vec3(0,-1,.2),vec2(1.2,.6),.5)
+             + .7*box(rw,vec3(.6,-.2,.75),vec2(.2,.9),.2)
+             + .5*fres;
+  const vec3 CHROME=vec3(.545,.663,.788);
+  vec3 col=vec3(c)*mix(vec3(.99,1.,1.01), CHROME*1.42, clamp(biru,0.,1.)*.78)*mix(.6,1.,ao);
   o=vec4(clamp(col,0.,1.)*alpha,alpha);
 }`;
 
@@ -189,6 +197,9 @@ async function start() {
   const nama = Object.keys(MUTU), q = String(cfg.kualitas ?? "high").trim().toLowerCase();
   const mutu = MUTU[q] || MUTU[nama[Number(q) - 1]] || MUTU.high;
   const terkunci = cfg.lockobject === true || cfg.lockobject === "true";
+  // "detikPerPutaran": lama satu putaran 360 derajat; 0 = objek diam (gambar paling tajam)
+  const detik = Number(cfg.detikPerPutaran ?? 36);
+  const putar = detik > 0 ? (2 * Math.PI) / detik : 0;
   // "bentukAwal": bentuk terpilih bertukar tempat dengan urutan pertama
   const urutan = [0, 1, 2, 3], awal = Math.round(Number(cfg.bentukAwal) || 1) - 1;
   if (awal > 0 && awal < 4) [urutan[0], urutan[awal]] = [urutan[awal], urutan[0]];
@@ -248,10 +259,12 @@ async function start() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, sharpFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sharpTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     sharp = false; strip = 0; sharpKey = ""; wake();
   }
+  const spinning = () => putar > 0 && !still.matches;
+  let spinScale = Math.min(devicePixelRatio || 1, mutu.gerak), spinFrames = 0, spinTime = 0;
   function moving() {
     return !!drag || to !== from || Math.abs(vy) + Math.abs(vx) > 0.02 || Math.abs(squash) > 0.004 || Math.abs(squashV) > 0.03 ||
-      Math.abs(lag[0]) + Math.abs(lag[1]) > 0.002 || flow > 0 || (!still.matches && hits.some((t, i) => i % 4 === 3 && t > -50 && time - t < 2.8)) ||
-      (performance.now() - touched > 3500 && (Math.abs(Math.sin(yaw / 2)) > 0.001 || Math.abs(pitch) > 0.003));
+      Math.abs(lag[0]) + Math.abs(lag[1]) > 0.002 || (!spinning() && flow > 0) || (!still.matches && hits.some((t, i) => i % 4 === 3 && t > -50 && time - t < 2.8)) ||
+      (!spinning() && performance.now() - touched > 3500 && (Math.abs(Math.sin(yaw / 2)) > 0.001 || Math.abs(pitch) > 0.003));
   }
   function draw(target, w, h, hq) {
     if (!target && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
@@ -305,7 +318,9 @@ async function start() {
     const idle = now - touched;
     if (!drag) {
       yaw += vy * dt; pitch += vx * dt; vy *= Math.exp(-1.6 * dt); vx *= Math.exp(-2.2 * dt);
-      if (idle > 3500) {
+      if (spinning()) { // berputar pelan terus, baik dikunci maupun tidak
+        if (idle > 1500 && Math.abs(vy) < 0.4) { yaw = (yaw + putar * dt) % (2 * Math.PI); pitch -= pitch * (1 - Math.exp(-1.5 * dt)); }
+      } else if (idle > 3500) {
         const home = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI, k = 1 - Math.exp(-2 * dt);
         yaw += (home - yaw) * k; pitch -= pitch * k;
         if (Math.abs(home - yaw) < 0.004 && Math.abs(pitch) < 0.004) { yaw = home; pitch = 0; } // benar-benar berhenti
@@ -317,9 +332,22 @@ async function start() {
 
     // aliran cairan hanya hidup saat ada gerak, lalu mereda halus sampai nol
     const flowing = !calm && (drag || to !== from || Math.abs(vy) + Math.abs(vx) > 0.02);
-    flow += ((flowing ? ATUR.alir : 0) - flow) * (1 - Math.exp(-5 * dt)); if (!flowing && flow < 0.0006) flow = 0;
+    const flowTarget = flowing ? ATUR.alir : spinning() ? ATUR.alir * 0.5 : 0;
+    flow += (flowTarget - flow) * (1 - Math.exp(-5 * dt)); if (!flowTarget && flow < 0.0006) flow = 0;
     if (volumes[from] && volumes[to]) {
       if (moving()) { sharp = false; strip = 0; draw(null, Math.round(stage.clientWidth * scale), Math.round(stage.clientHeight * scale), false); }
+      else if (spinning()) {
+        // saat berputar: mutu setinggi yang sanggup dipertahankan perangkat
+        sharp = false; strip = 0; sharpKey = "";
+        const atas = sharpW / Math.max(1, stage.clientWidth), bawah = Math.min(0.75, atas);
+        spinFrames++; spinTime += raw < 0.5 ? raw : 0;
+        if (spinFrames >= 24) {
+          const rata = spinTime / spinFrames; spinFrames = spinTime = 0;
+          if (rata > 0.038) spinScale = Math.max(bawah, spinScale * 0.85);
+          else if (rata < 0.021) spinScale = Math.min(atas, spinScale * 1.12);
+        }
+        draw(null, Math.round(stage.clientWidth * spinScale), Math.round(stage.clientHeight * spinScale), true);
+      }
       else {
         const key = [from, yaw.toFixed(3), pitch.toFixed(3), sharpW, sharpH].join();
         if (key !== sharpKey) { sharpKey = key; sharp = false; strip = 0; }
@@ -327,10 +355,10 @@ async function start() {
         else if (!sharp) refine();
       }
     }
-    resetBtn.hidden = Math.abs(Math.sin(yaw / 2)) < 0.2 && Math.abs(pitch) < 0.3;
+    resetBtn.hidden = spinning() || Math.abs(Math.sin(yaw / 2)) < 0.2 && Math.abs(pitch) < 0.3;
     // dengan urutan otomatis, putaran berikutnya tetap berjalan untuk menghitung waktu diam
     const miring = Math.abs(Math.sin(yaw / 2)) > 0.001 || Math.abs(pitch) > 0.003; // masih akan kembali ke depan
-    if (moving() || !sharp || (!calm && (!terkunci || miring))) wake(); else last = 0;
+    if (moving() || spinning() || !sharp || (!calm && (!terkunci || miring))) wake(); else last = 0;
   }
   function wake() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
   const sleep = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };

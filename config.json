@@ -18,8 +18,16 @@
   },
   "bentukAwal": 1,
   "lockobject": true,
+<<<<<<< HEAD
   "kualitas": "medium",
   "perbaruiTiapHari": 1,
+=======
+  "kualitas": "low",
+  "detikPerPutaran": 36,
+  "tanggalLahir": "19/02/2012",
+  "mulaiEngineering": "1/05/2024",
+  "perbaruiTiapHari": 3,
+>>>>>>> d99cf15 (none)
   "sembunyikanRepo": [],
   "statusRepo": {
     "LLM-Arch-And-Train": "EXPERIMENT"
