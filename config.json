@@ -16,12 +16,30 @@
     "Status": "Terbuka untuk kolaborasi",
     "Fokus": "Web dan AI"
   },
+  "ruang": "otomatis",
+  "nomor": "",
+  "judulTautan": "Links",
+  "daftarTautan": [
+    {
+      "nama": "GitHub",
+      "url": "https://github.com/deepmindofficial26-jpg",
+      "deskripsi": "Semua repository publik saya, termasuk eksperimen yang masih berjalan."
+    },
+    {
+      "nama": "LLM Arch and Train",
+      "url": "https://github.com/deepmindofficial26-jpg/LLM-Arch-And-Train",
+      "deskripsi": ""
+    }
+  ],
   "bentukAwal": 1,
+  "labelBentuk": ["", "", "", ""],
   "lockobject": true,
+  "temaawal": "default",
+  "modefocus": true,
   "kualitas": "low",
   "detikPerPutaran": 36,
-  "tanggalLahir": "19/02/2012",
-  "mulaiEngineering": "1/05/2024",
+  "tanggalLahir": "",
+  "mulaiEngineering": "",
   "perbaruiTiapHari": 3,
   "sembunyikanRepo": [],
   "statusRepo": {

@@ -20,10 +20,33 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
   `"NamaRepo": { "pendekatan": "...", "arsitektur": "...", "fitur": ["..."], "tantangan": "..." }`
 - `tautan`: LinkedIn, Instagram (yang kosong tidak ditampilkan).
 
+## Daftar tautan dan nomor (config.json)
+Tambah satu blok di `daftarTautan` untuk tiap baris baru:
+
+    "daftarTautan": [
+      { "nama": "Nama situs", "url": "https://contoh.com", "deskripsi": "Teks di panel." }
+    ]
+
+- `deskripsi` kosong: panel menampilkan teks pengganti. Daftar kosong: bagiannya menampilkan petunjuk pengisian.
+- `judulTautan`: judul bagian (bawaan `Links`).
+- `nomor`: tampil di About setelah Fokus. Kosong = `-`.
+
+## Latar ruang
+`ruang.js` menggambar galeri lengkung 3D (WebGL2) yang "dimasuki" saat halaman digulir, plus pantulan objek.
+`ruang` di config.json: `otomatis` (layar selebar 740px ke atas), `selalu`, atau `mati`.
+Saat ruang tidak tampil, latarnya partikel cahaya (`partikel.js`).
+
+## Galeri projek
+`spiral.js` menampilkan projek sebagai panel melengkung pada spiral. Gambar diambil dari README
+tiap repo; bila tidak ada, dibuatkan komposisi warna. Projek berulang bila jumlahnya kurang dari sepuluh.
+Jarak antar lengkung dan ukurannya ada di baris `const float P=...`; kecepatan berjalan di `scrollY * 0.0055`.
+
 ## Setelan objek 3D (config.json)
 | Kunci | Isi | Arti |
 |---|---|---|
-| `bentukAwal` | `1` sampai `4` | Bentuk yang tampil pertama. Ia bertukar tempat dengan bentuk 1. Contoh `3`: urutan jadi 3, 2, 1, 4. |
+| `bentukAwal` | `1` sampai `4` | Bentuk yang tampil pertama. Urutan tetap: contoh `3` lanjut ke 4, 1, 2. Bentuk yang dipilih di ruang preset menggantikan nilai ini di browser tersebut. |
+| `temaawal` | `"default"`, `"gelap"`, `"terang"` | Tema awal. `default` mengikuti tema perangkat. Tombol tema tetap bisa dipakai. |
+| `modefocus` | `true` / `false` | `false`: objek tetap di atas tanpa bayangan; ketuk dua kali tetap membuka ruang preset. |
 | `lockobject` | `true` / `false` | `true`: bentuk tidak berganti sendiri, hanya saat 01-04 ditekan (atau Enter). |
 | `detikPerPutaran` | angka, bawaan `36` | Lama satu putaran 360 derajat. `0`: objek diam, gambar dirender paling tajam. |
 | `tanggalLahir` | `"2001-08-17"` atau `"17/08/2001"` | Untuk Umur dan Tanggal lahir di About. |
@@ -35,9 +58,14 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
   `alir`, `pusar`, `riak`, `kental`, `pegas`.
 - `assets/shape1.sdf` sampai `shape4.sdf`: volume 3D tiap bentuk (gzip).
 - `reveal.js`: Chromatic Lift Reveal (tulisan) dan Sculpted Rise (komponen).
-- `lens.js`: Adaptive Inverted Lens. Ukuran diatur di `R` dan `#lens` pada `style.css`.
+- `lens.js`: Adaptive Inverted Lens. Ukurannya mengikuti layar; batasnya ada di fungsi `ukur()`.
 
 Mutu gambar: saat berputar, mutunya disesuaikan otomatis dengan kemampuan perangkat. Saat `detikPerPutaran` 0 dan diam, objek dirender sekali dalam resolusi tinggi (dicicil, sekitar setengah detik).
 Saat diseret, beriak, atau melebur, resolusinya diturunkan supaya gerak tetap lancar.
 
 Butuh browser dengan WebGL2. Tanpa itu, yang tampil gambar diam.
+
+## Objek 3D di layar lebar (`fokus.js`)
+- Objek ikut saat halaman digulir. Memutar dengan seret hanya bisa di paling atas.
+- Setelah menggulir, ketuk dua kali pada objek untuk mode lihat. Tombol "Kembali" atau Esc menutupnya.
+- `labelBentuk` di config.json: nama untuk bentuk 1 sampai 4. Kosong = `Shape 01` dan seterusnya.

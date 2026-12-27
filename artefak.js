@@ -200,9 +200,10 @@ async function start() {
   // "detikPerPutaran": lama satu putaran 360 derajat; 0 = objek diam (gambar paling tajam)
   const detik = Number(cfg.detikPerPutaran ?? 36);
   const putar = detik > 0 ? (2 * Math.PI) / detik : 0;
-  // "bentukAwal": bentuk terpilih bertukar tempat dengan urutan pertama
-  const urutan = [0, 1, 2, 3], awal = Math.round(Number(cfg.bentukAwal) || 1) - 1;
-  if (awal > 0 && awal < 4) [urutan[0], urutan[awal]] = [urutan[awal], urutan[0]];
+  // bentuk pertama: pilihan dari ruang preset, kalau belum ada pakai "bentukAwal". Urutan tetap 1-2-3-4.
+  let simpanan = null; try { simpanan = localStorage.getItem("bentuk-pilihan"); } catch {}
+  const pilih = Math.round(Number(simpanan || cfg.bentukAwal) || 1) - 1;
+  const awal = pilih >= 0 && pilih < 4 ? pilih : 0;
   const assets = window.__ASET || { shapes: [1, 2, 3, 4].map((n) => `assets/shape${n}.sdf`) };
   const prog = gl.createProgram();
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
@@ -211,7 +212,7 @@ async function start() {
   const U = Object.fromEntries("uA uB uRot uLag uHit uRes uTime uMorph uSquash uFit uFlow uSwirl uRipple uDetail uHQ".split(" ").map((n) => [n, gl.getUniformLocation(prog, n)]));
   const volumes = [], data = [];
   async function load(i) {
-    const d = await bytes(assets.shapes[urutan[i]]);
+    const d = await bytes(assets.shapes[i]);
     if (d.length !== DIM[0] * DIM[1] * DIM[2] * 2) throw Error("ukuran volume salah");
     const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_3D, tex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -231,20 +232,32 @@ async function start() {
   const sharpTex = gl.createTexture(), sharpFbo = gl.createFramebuffer();
   let sharpW = 0, sharpH = 0, drawn = false;
   let yaw = 0, pitch = 0, vy = 0, vx = 0, drag = null, touched = -1e9, time = 0, last = 0, visible = true, raf = 0, fit = 1;
-  let from = 0, to = 0, morph = 0, rest = 0, queued = null;
+  let from = awal, to = awal, morph = 0, rest = 0, queued = null, dipilih = false;
   const lag = [0, 0, 0], lagV = [0, 0, 0]; let squash = 0, squashV = 0;
   const hits = new Float32Array(16).fill(-100); let hit = 0;
 
   const rotation = () => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
     return [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]; }; // kolom demi kolom: Rx * Ry
-  const mark = (i) => dots.forEach((b, j) => b.setAttribute("aria-current", j === i ? "step" : "false"));
+  const mark = (i) => {
+    dots.forEach((b, j) => b.setAttribute("aria-current", j === i ? "step" : "false"));
+    // nama dari config.json > labelBentuk mengikuti bentuknya, walau posisinya ditukar bentukAwal
+    dispatchEvent(new CustomEvent("artefak:bentuk", { detail: { posisi: i, nama: String(cfg.labelBentuk?.[i] ?? "").trim() } }));
+  };
   function go(i) {
     if (!volumes[i]) return;
-    if (to !== from) { queued = i === to ? null : i; return; }
+    if (to !== from) { queued = i === to ? null : i; mark(i); return; }
     if (i === from) return;
     to = i; morph = 0; rest = 0; mark(i); wake();
   }
   dots.forEach((b, i) => b.addEventListener("click", () => { touched = performance.now(); go(i); }));
+  api.geser = (d) => { dipilih = true; go(((queued ?? to) + d + 4) % 4); };
+  // dipanggil saat keluar dari ruang preset: bentuk yang dipilih jadi bentuk awal
+  api.simpan = () => {
+    if (!dipilih) return;
+    dipilih = false; rest = 0;
+    try { localStorage.setItem("bentuk-pilihan", String((queued ?? to) + 1)); } catch {}
+  };
+  api.segarkan = () => { drawn = false; sharp = false; strip = 0; sharpKey = ""; wake(); };
 
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
@@ -278,6 +291,7 @@ async function start() {
     gl.uniform1f(U.uDetail, mutu.halus && (hq || (!coarse && scale > 0.9)) ? 1 : 0); gl.uniform1f(U.uHQ, hq && mutu.halus ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     drawn = true;
+    if (!target) window.pantul?.(canvas, fit, !moving() && !spinning());
   }
   // gambar tajam dicicil per jalur supaya halaman tetap lancar, lalu ditukar sekaligus
   function refine() {
@@ -291,6 +305,7 @@ async function start() {
     gl.blitFramebuffer(0, 0, sharpW, sharpH, 0, 0, sharpW, sharpH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     sharp = true; canvas.dataset.sharp = from + 1;
+    window.pantul?.(canvas, fit, true);
   }
   function frame(now) {
     raf = 0;
@@ -309,7 +324,7 @@ async function start() {
     if (to !== from) {
       morph += calm ? 1 : dt / ATUR.lebur;
       if (morph >= 1) { from = to; morph = 0; squashV += calm ? 0 : 0.42; if (queued !== null) { const q = queued; queued = null; go(q); } }
-    } else if (!calm && !drag && !terkunci) {
+    } else if (!calm && !drag && !terkunci && !api.tahan) {
       rest += dt;
       if (rest > ATUR.diam) go((from + 1) % 4);
     }
@@ -414,7 +429,7 @@ async function start() {
   stage.addEventListener("keydown", (e) => {
     const k = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -1.4], ArrowDown: [0, 1.4] }[e.key];
     if (k) { e.preventDefault(); vy += k[0]; vx += k[1]; touched = performance.now(); wake(); }
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go((to + 1) % 4); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (api.tahan) api.geser(1); else go((to + 1) % 4); }
   });
   resetBtn.addEventListener("click", () => { yaw = pitch = vx = vy = 0; touched = -1e9; squashV += 0.3; wake(); });
 
@@ -423,9 +438,9 @@ async function start() {
   document.addEventListener("visibilitychange", () => (document.hidden ? sleep() : wake()));
   still.addEventListener("change", wake);
   canvas.addEventListener("webglcontextlost", () => { sleep(); visible = false; fail("konteks WebGL hilang"); });
-  resize(); mark(0);
-  await load(0);
-  for (let i = 1; i < 4; i++) await load(i);
+  resize(); mark(awal);
+  await load(awal);
+  for (let i = 1; i < 4; i++) await load((awal + i) % 4);
 }
 start().catch(fail);
 })();

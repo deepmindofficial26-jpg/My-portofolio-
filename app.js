@@ -8,9 +8,10 @@ let cfg = {}, db = { repos: [] }, repos = [], lastScroll = 0;
 
 // tema
 const themeBtn = $("#theme");
-function setTheme(t) { document.documentElement.dataset.theme = t; themeBtn.textContent = t === "dark" ? "Light" : "Dark"; themeBtn.setAttribute("aria-label", t === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"); try { localStorage.setItem("theme", t); } catch {} }
+function setTheme(t) { document.documentElement.dataset.theme = t; themeBtn.textContent = t === "dark" ? "Light" : "Dark"; themeBtn.setAttribute("aria-label", t === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"); }
 setTheme(document.documentElement.dataset.theme || "dark");
-themeBtn.onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; window.tema.simpan(t); setTheme(t); };
+window.tema.ikuti(setTheme); // temaawal "default": ikut berubah saat tema perangkat berubah
 // intro hanya sekali per kunjungan
 try { if (sessionStorage.getItem("intro")) document.documentElement.classList.add("seen"); sessionStorage.setItem("intro", "1"); } catch {}
 $("#intro").onclick = () => document.documentElement.classList.add("seen");
@@ -80,14 +81,25 @@ function home() {
   $("#stats").innerHTML = [["Umur", lahir && selisihTahun(lahir.d), "tahun"], ["Pengalaman engineering", mulai && selisihTahun(mulai.d), "tahun"], ["Repo publik", repos.length, ""]]
     .map(([label, n, satuan]) => `<div class="stat"><p><span class="flux">${dua(n)}</span>${satuan && n != null ? `<small>${satuan}</small>` : ""}</p><h3>${label}</h3></div>`).join("");
   const facts = { Lokasi: cfg.lokasi || db.user?.location, "Tanggal lahir": lahir && lahir.teks, "Engineer sejak": mulai && mulai.teks, Keahlian: (cfg.keahlian || []).join(", "), ...cfg.metadata };
-  $("#facts").innerHTML = Object.entries(facts).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  const rows = Object.entries(facts).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
+  // "nomor" di config.json, tepat setelah Fokus; kosong = "-". Sengaja tanpa animasi.
+  const fokus = rows.findIndex((h) => h.startsWith("<dt>Fokus</dt>"));
+  rows.splice(fokus < 0 ? rows.length : fokus + 1, 0, `<dt class="diam">Nomor</dt><dd class="diam">${esc(String(cfg.nomor ?? "").trim() || "-")}</dd>`);
+  $("#facts").innerHTML = rows.join("");
+  tautan(cfg);
+  galeri(repos.map((r) => ({
+    name: r.name, title: r.name.replace(/-+$/, ""), desc: r.description?.trim() || "Belum ada deskripsi.",
+    lang: langs(r)[0]?.[0] || "Dokumentasi", year: new Date(r.pushed_at).getFullYear(), status: status(r),
+    img: [...readme(r).querySelectorAll("img[src]")].find((im) => !/shields\.io|badge|actions\/workflows/i.test(im.src))?.src,
+    href: `#/project/${encodeURIComponent(r.name)}`,
+  })));
   const log = repos.flatMap((r) => (r.commit?.length ? r.commit : [{ pesan: "Pembaruan terakhir", tanggal: r.pushed_at, url: r.html_url }]).map((c) => ({ ...c, r }))).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 8);
   $("#loglist").innerHTML = log.map((c) => `<li><small>${date(c.tanggal)} · ${esc(status(c.r))}</small><a href="${safeUrl(c.url)}">${esc(c.pesan)}</a><small>${esc(c.r.name)}</small></li>`).join("");
   if (db.diambil) $("#stamp").textContent = `Data GitHub diambil ${date(db.diambil)}, diperbarui tiap ${Math.max(1, Number(cfg.perbaruiTiapHari) || 3)} hari.`;
   const others = Object.entries({ GitHub: cfg.github, ...cfg.tautan }).filter(([, u]) => u);
   const anchors = others.map(([n, u]) => `<a href="${safeUrl(u)}">${esc(n)}</a>`).join("");
   $("#links").innerHTML = (cfg.email ? `<a class="cta" href="mailto:${esc(cfg.email)}">SEND AN EMAIL</a>` : "") + anchors + (cfg.email ? `<span class="mail">${esc(cfg.email)}</span>` : "");
-  $("#footlinks").innerHTML = `<a href="#works">Works</a><a href="#about">About</a><a href="#contact">Contact</a>` + anchors;
+  $("#footlinks").innerHTML = `<a href="#works">Works</a><a href="#tautan">Links</a><a href="#about">About</a><a href="#contact">Contact</a>` + anchors;
   reveal(document.body);
   flux(document.body);
 }

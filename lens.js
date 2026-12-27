@@ -4,9 +4,16 @@
 "use strict";
 (() => {
   const lens = document.getElementById("lens");
-  const R = 75; // diameter 150 px
+  // ukuran mengikuti layar, dilihat dari sisi terpendek: kecil di ponsel, besar di tablet dan laptop
+  let R = 75;
+  function ukur() {
+    const s = Math.min(innerWidth, innerHeight);
+    const d = Math.round(s < 600 ? Math.max(72, Math.min(100, s * 0.22)) : Math.max(140, Math.min(200, s * 0.21)));
+    R = d / 2; lens.style.width = lens.style.height = `${d}px`;
+  }
+  ukur(); addEventListener("resize", ukur);
   // elemen bergaris: sisi mana yang bergaris
-  const LINES = [[".nav", "b"], [".hero-foot", "t"], [".meta", "t"], [".creed", "b"], [".caps dt", "t"], ["#facts", "t"], ["#loglist", "l"], [".work .plate, #detail .plate", "tblr"], [".ratio", "t"], ["#detail section", "t"], ["footer", "t"], ["#seq", "t"]];
+  const LINES = [[".nav", "b"], [".hero-foot", "t"], [".meta", "t"], [".creed", "b"], [".caps dt", "t"], ["#facts", "t"], ["#loglist", "l"], [".work .plate, #detail .plate", "tblr"], [".ratio", "t"], ["#detail section", "t"], [".row", "tblr"], ["footer", "t"], ["#seq", "t"]];
   let tx = 0, ty = 0, x = 0, y = 0, on = false, raf = 0, hideTimer = 0, checked = 0, live = false;
 
   const circleHits = (r) => { const dx = x - Math.max(r.left, Math.min(x, r.right)), dy = y - Math.max(r.top, Math.min(y, r.bottom)); return dx * dx + dy * dy <= R * R * 0.8; };
@@ -33,7 +40,7 @@
     lens.style.transform = `translate3d(${x - R}px,${y - R}px,0)`;
     if (now - checked > 60) { // periksa beberapa kali per detik saja
       checked = now;
-      lens.classList.toggle("on", on && !window.artefak?.touches(x, y, R) && nearInk());
+      lens.classList.toggle("on", on && !(!document.body.classList.contains("turun") && window.artefak?.touches(x, y, R)) && !document.body.classList.contains("lihat") && nearInk());
     }
     if (on) raf = requestAnimationFrame(tick); // objek 3D bergerak sendiri, jadi terus diperiksa
   }

@@ -63,7 +63,7 @@ window.reveal = (() => {
   return (scope) => {
     const fresh = [];
     const mark = (sel, kind) => scope.querySelectorAll(sel).forEach((el) => {
-      if (seen.has(el) || el.closest(".readme")) return;
+      if (seen.has(el) || el.closest(".readme") || el.classList.contains("diam")) return;
       seen.add(el); el.classList.add("rv", kind); fresh.push(el);
     });
     mark(TEXT, "rv-text"); mark(ITEMS, "rv-item");
