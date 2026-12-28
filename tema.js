@@ -19,3 +19,5 @@
     ikuti(pasang) { terang.addEventListener("change", () => { if (!pilihan) pasang(otomatis()); }); },
   };
 })();
+// pencatat kemajuan aset; dibaca intro.js (nilai 0..1 per kelompok)
+window.aset = { nilai: {}, lapor(nama, v) { this.nilai[nama] = Math.max(this.nilai[nama] || 0, v); dispatchEvent(new Event("aset")); } };

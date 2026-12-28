@@ -440,7 +440,8 @@ async function start() {
   canvas.addEventListener("webglcontextlost", () => { sleep(); visible = false; fail("konteks WebGL hilang"); });
   resize(); mark(awal);
   await load(awal);
-  for (let i = 1; i < 4; i++) await load((awal + i) % 4);
+  window.aset?.lapor("objek", 0.25);
+  for (let i = 1; i < 4; i++) { await load((awal + i) % 4); window.aset?.lapor("objek", (i + 1) / 4); }
 }
-start().catch(fail);
+start().catch(fail).finally(() => window.aset?.lapor("objek", 1));
 })();

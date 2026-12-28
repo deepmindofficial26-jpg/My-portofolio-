@@ -248,8 +248,10 @@ window.tautan = (cfg) => {
     potret = await fetch("assets/tangkapan/index.json", { cache: "no-cache" }).then((x) => x.json()).catch(() => ({}));
     cincin = cincinBaru(0.13, 0.018); rantai = new T.Group(); rig = new T.Group(); rig.add(cincin, rantai); scene.add(rig);
     tags = [0, 1, 2, 3].map(buat); tags.forEach(isi);
-    renderer = r; susun();
+    renderer = r; susun(); r.compile(scene, cam); // shader disiapkan sekarang, bukan saat pertama terlihat
   }
+
+  muat().catch(gagal).finally(() => window.aset?.lapor("tag", 1)); // disiapkan selama intro
 
   // saat section ini memenuhi layar, elemen di atas naik dan elemen di bawah turun menjauh
   function gulir() {

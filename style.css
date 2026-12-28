@@ -104,7 +104,9 @@ footer a{margin-right:18px}
 .readme :is(td,th){border:1px solid var(--line);padding:6px 12px}
 .readme blockquote{border-left:2px solid var(--accent);padding-left:16px}
 
-#intro{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);display:flex;flex-direction:column;justify-content:center;gap:20px;padding:var(--pad);animation:leave .5s 1.5s forwards}
+#intro{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);display:flex;flex-direction:column;justify-content:center;gap:20px;padding:var(--pad);animation:leave .5s 90s forwards}
+.siap #intro{animation:leave .5s forwards}
+html.memuat{overflow:hidden}
 #intro>p{animation:rise .6s both}
 .intro-id,.intro-state{font-size:12px;letter-spacing:.22em;color:var(--text2)}
 .intro-line{font-size:clamp(1.8rem,4.4vw,3.6rem);max-width:20ch;animation-delay:.15s!important}

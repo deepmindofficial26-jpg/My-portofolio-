@@ -89,3 +89,6 @@ Ganti video: `sh scripts/buat-frame.sh video.mp4` (samakan `N` dan `SET` di `sin
 
 ## Deskripsi bagian
 `deskripsiProyek`, `deskripsiTautan`, `deskripsiKapabilitas`, dan `deskripsiLog` di `config.json`. Kosongkan untuk menyembunyikan.
+
+## Pramuat saat intro
+`intro.js` menahan intro sampai objek 3D, tag, dan semua frame siap. Setelah 12 detik pengunjung boleh mengetuk untuk masuk.

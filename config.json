@@ -42,14 +42,14 @@
   "modefocus": false,
   "kecepatanDaftarProyek": 1,
   "videoSinema": {
-    "resolusi": "1280",
-    "ketajaman": 0.25,
-    "memoriMB": 500
+    "resolusi": "auto",
+    "ketajaman": 0.35,
+    "memoriMB": 240
   },
   "kualitas": "low",
   "detikPerPutaran": 36,
   "tanggalLahir": "12/02/2011",
-  "mulaiEngineering": "2022",
+  "mulaiEngineering": "2021",
   "perbaruiTiapHari": 3,
   "sembunyikanRepo": [],
   "statusRepo": {

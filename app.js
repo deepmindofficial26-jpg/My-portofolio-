@@ -12,9 +12,6 @@ function setTheme(t) { document.documentElement.dataset.theme = t; themeBtn.text
 setTheme(document.documentElement.dataset.theme || "dark");
 themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; window.tema.simpan(t); setTheme(t); };
 window.tema.ikuti(setTheme); // temaawal "default": ikut berubah saat tema perangkat berubah
-// intro hanya sekali per kunjungan
-try { if (sessionStorage.getItem("intro")) document.documentElement.classList.add("seen"); sessionStorage.setItem("intro", "1"); } catch {}
-$("#intro").onclick = () => document.documentElement.classList.add("seen");
 $("#year").textContent = new Date().getFullYear();
 
 // README: ubah ke HTML lalu saring dengan daftar izin
