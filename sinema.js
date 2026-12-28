@@ -1,4 +1,4 @@
-// Sinema scroll setelah About: 55 frame di canvas, digerakkan gulir (GSAP ScrollTrigger), teks ikut garis waktu yang sama.
+// Sinema scroll setelah About: video yang posisinya digerakkan gulir (GSAP ScrollTrigger), teks ikut garis waktu yang sama.
 "use strict";
 (() => {
   const sek = document.getElementById("sinema");
@@ -9,9 +9,8 @@
   if (!lebar.matches) return sek.remove();
   const layar = sek.querySelector(".slayar");
   gsap.registerPlugin(ScrollTrigger);
-  const cfg = window.__CFG || {}, N = 55, tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const kanvas = sek.querySelector("canvas"), g = kanvas.getContext("2d"), muatan = sek.querySelector(".smuat");
-  const folder = Math.max(screen.width, innerWidth) * Math.min(devicePixelRatio || 1, 2) > 1100 ? "l" : "s";
+  const cfg = window.__CFG || {}, tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const video = sek.querySelector("video"), muatan = sek.querySelector(".smuat");
 
   // ---------- teks: hanya dari config.json ----------
   const [kalimat1 = "", ...sisa] = String(cfg.deskripsi || "").split(/(?<=[.!?])\s+|,\s+(?=saat )/);
@@ -40,50 +39,36 @@
   });
   tl.set({}, {}, 1); // panjang garis waktu tepat 1
 
-  // ---------- frame ----------
-  const gambar = new Array(N), siap = new Array(N).fill(false);
-  let progres = 0, aktif = false, jalan = 0, raf = 0;
-  const gambarUlang = () => { if (!raf) raf = requestAnimationFrame(lukis); };
-  function muat() { // selalu ambil frame yang paling dekat dengan posisi gulir
-    while (aktif && jalan < 4) {
-      const kini = progres * (N - 1);
-      let i = -1;
-      for (let k = 0; k < N; k++) if (!gambar[k] && (i < 0 || Math.abs(k - kini) < Math.abs(i - kini))) i = k;
-      if (i < 0) return;
-      const img = (gambar[i] = new Image()); jalan++; img.decoding = "async";
-      img.src = `assets/sinema/${folder}/${String(i + 1).padStart(3, "0")}.webp`;
-      img.decode().then(() => { siap[i] = true; gambarUlang(); }, () => {}).finally(() => {
-        jalan--; const n = siap.filter(Boolean).length; muatan.textContent = n < N ? `Memuat ${Math.round((n / N) * 100)}%` : ""; muat();
-      });
-    }
+  // ---------- video ----------
+  let tujuan = 0, kini = 0, raf = 0, last = 0, durasi = 0, dimuat = false;
+  const jalankan = () => { if (!raf) raf = requestAnimationFrame(langkah); };
+  function langkah(now) { // posisi mengejar gulir secara lembut, jadi tidak patah walau gulirnya melompat
+    raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+    // redam + batasi laju (maks ±3,5 detik video per detik) agar tiap bingkai tersambung
+    const geser = (tujuan - kini) * (1 - Math.exp(-dt * 6)), batas = dt * 0.35;
+    kini = tenang ? tujuan : kini + Math.max(-batas, Math.min(batas, geser));
+    if (Math.abs(tujuan - kini) < 0.0004) kini = tujuan;
+    tl.progress(kini); // teks memakai posisi yang sama dengan gambar
+    const detik = kini * Math.max(0, durasi - 0.04);
+    if (durasi && !video.seeking && Math.abs(video.currentTime - detik) > 1 / 60) video.currentTime = detik;
+    if (kini !== tujuan || (durasi && (video.seeking || Math.abs(video.currentTime - detik) > 1 / 60))) jalankan(); else last = 0;
   }
-  function terdekat(i) { for (let d = 0; d < N; d++) { if (siap[i - d]) return gambar[i - d]; if (siap[i + d]) return gambar[i + d]; } }
-  const lapis = document.createElement("canvas"), buram = document.createElement("canvas"); buram.width = 24; buram.height = 14; // diperbesar = buram halus
-  function taruh(img, alfa) {
-    const W = kanvas.width, H = kanvas.height, penuh = Math.max(W / img.width, H / img.height);
-    const k = Math.min(penuh, (W * 1.6) / img.width); // layar tegak: jangan potong objek utama terlalu banyak
-    const x = (W - img.width * k) / 2, y = (H - img.height * k) / 2, w = img.width * k, h = img.height * k;
-    g.globalAlpha = alfa;
-    if (k >= penuh) return g.drawImage(img, x, y, w, h);
-    buram.getContext("2d").drawImage(img, 0, 0, 24, 14);
-    g.imageSmoothingQuality = "high"; g.drawImage(buram, (W - img.width * penuh) / 2, 0, img.width * penuh, H);
-    g.fillStyle = "rgba(11,9,7,.45)"; g.fillRect(0, 0, W, H);
-    // frame utama dengan tepi atas dan bawah yang memudar
-    lapis.width = Math.round(w); lapis.height = Math.round(h);
-    const c = lapis.getContext("2d"); c.drawImage(img, 0, 0, lapis.width, lapis.height);
-    const m = c.createLinearGradient(0, 0, 0, lapis.height);
-    m.addColorStop(0, "transparent"); m.addColorStop(0.14, "#000"); m.addColorStop(0.86, "#000"); m.addColorStop(1, "transparent");
-    c.globalCompositeOperation = "destination-in"; c.fillStyle = m; c.fillRect(0, 0, lapis.width, lapis.height);
-    g.drawImage(lapis, x, y);
+  async function muat() { // unduh utuh ke memori: lompat posisi mulus walau server tidak mendukung Range
+    if (dimuat) return; dimuat = true;
+    const berkas = `assets/sinema/sinema.${video.canPlayType('video/mp4; codecs="avc1.64001f"') ? "mp4" : "webm"}`;
+    try {
+      const r = await fetch(berkas); if (!r.ok) throw Error(r.status);
+      const total = +r.headers.get("content-length") || 0, baca = r.body.getReader(), potongan = [];
+      for (let n = 0; ;) {
+        const { done, value } = await baca.read(); if (done) break;
+        potongan.push(value); n += value.length; if (total) muatan.textContent = `Memuat ${Math.round((n / total) * 100)}%`;
+      }
+      video.src = URL.createObjectURL(new Blob(potongan, { type: berkas.endsWith("mp4") ? "video/mp4" : "video/webm" }));
+      video.addEventListener("loadeddata", () => {
+        video.play().then(() => video.pause()).catch(() => {}).finally(() => { durasi = video.duration; muatan.textContent = ""; jalankan(); });
+      }, { once: true });
+    } catch (e) { console.warn(e); muatan.textContent = ""; dimuat = false; }
   }
-  function lukis() {
-    raf = 0;
-    const f = progres * (N - 1), i = Math.floor(f), a = terdekat(i); if (!a) return;
-    taruh(a, 1);
-    if (f - i > 0.02 && siap[i + 1]) taruh(gambar[i + 1], f - i); // lebur halus antar frame
-    kanvas.dataset.frame = Math.round(f) + 1;
-  }
-  function ukur() { const r = Math.min(devicePixelRatio || 1, 2); kanvas.width = kanvas.clientWidth * r; kanvas.height = kanvas.clientHeight * r; gambarUlang(); }
 
   // ---------- elemen sekitar menyingkir, header disembunyikan ----------
   function singkir() {
@@ -104,8 +89,8 @@
   addEventListener("scroll", singkir, { passive: true });
   addEventListener("hashchange", () => requestAnimationFrame(singkir));
   ScrollTrigger.create({ trigger: sek, start: "top top", end: "bottom bottom", scrub: true,
-    onUpdate: (s) => { progres = s.progress; tl.progress(progres); gambarUlang(); muat(); } });
-  new IntersectionObserver(([e]) => { aktif = e.isIntersecting; muat(); }, { rootMargin: "150% 0px" }).observe(sek);
-  new ResizeObserver(() => { ukur(); singkir(); }).observe(kanvas);
+    onUpdate: (s) => { tujuan = s.progress; muat(); jalankan(); } });
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) muat(); }, { rootMargin: "150% 0px" }).observe(sek);
+  new ResizeObserver(singkir).observe(layar);
   new ResizeObserver(() => ScrollTrigger.refresh()).observe(document.body); // tinggi halaman berubah setelah data dimuat
 })();
