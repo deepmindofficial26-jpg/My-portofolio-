@@ -74,3 +74,7 @@ Butuh browser dengan WebGL2. Tanpa itu, yang tampil gambar diam.
 - Objek ikut saat halaman digulir. Memutar dengan seret hanya bisa di paling atas.
 - Setelah menggulir, ketuk dua kali pada objek untuk mode lihat. Tombol "Kembali" atau Esc menutupnya.
 - `labelBentuk` di config.json: nama untuk bentuk 1 sampai 4. Kosong = `Shape 01` dan seterusnya.
+
+## Sinema setelah About
+Hanya tampil di layar lebar mendatar (laptop, tablet). Kecepatan daftar proyek diatur lewat `kecepatanDaftarProyek` di `config.json`.
+`sinema.js` memutar 55 frame (`assets/sinema/l` 1600px, `s` 960px) mengikuti gulir. Teksnya diambil dari `config.json` (nama, jabatan, deskripsi, keahlian, metadata, lokasi). GSAP ada di `vendor/` (lisensi standar GreenSock, https://gsap.com/standard-license).

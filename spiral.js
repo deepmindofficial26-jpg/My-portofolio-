@@ -83,7 +83,9 @@ window.galeri = (projek) => {
 
   // ---------- keadaan ----------
   const n = projek.length, N = n * Math.ceil(10 / n); // spiral tak berujung: projek berulang bila sedikit
-  let free = 0, scrollT = 0, shown = 0, target = null, playing = !still.matches, kecepatan = 1, jedaSampai = 0;
+  let free = 0, scrollT = 0, shown = 0, target = null, playing = !still.matches, jedaSampai = 0;
+  // "kecepatanDaftarProyek" di config.json: 1 = normal, 2 = dua kali lebih cepat, 0 = tidak berjalan sendiri
+  const laju = Number(window.__CFG?.kecepatanDaftarProyek ?? 1), kecepatan = Number.isFinite(laju) ? Math.max(0, Math.min(5, laju)) : 1;
   let gulirAt = 0, tunggu = 0, masuk = still.matches ? 1e9 : -1, last = 0, raf = 0, visible = false, drag = null, fokus = -1, panel = [];
   const $f = (s) => pin.querySelector(s);
   const mod = (a, m) => ((a % m) + m) % m;
@@ -178,7 +180,6 @@ window.galeri = (projek) => {
   const tandai = () => { play.setAttribute("aria-pressed", playing); play.setAttribute("aria-label", playing ? "Jeda putaran otomatis" : "Lanjutkan putaran otomatis"); play.querySelector("span").textContent = playing ? "Jeda" : "Putar"; };
   play.onclick = () => { playing = !playing; jedaSampai = 0; tandai(); wake(); };
   $f(".prev").onclick = () => geser(-1); $f(".next").onclick = () => geser(1);
-  $f(".laju").oninput = (e) => { kecepatan = +e.target.value; wake(); };
   tandai();
   const titikKanvas = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; target = null; canvas.setPointerCapture(e.pointerId); wake(); });

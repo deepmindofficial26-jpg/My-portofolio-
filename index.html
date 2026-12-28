@@ -61,7 +61,6 @@
             <button type="button" class="prev" aria-label="Projek sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button>
             <button type="button" class="play"><span>Jeda</span></button>
             <button type="button" class="next" aria-label="Projek berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></button>
-            <label>Laju <input type="range" class="laju" min="0.25" max="3" step="0.25" value="1"></label>
           </div>
         </div>
       </section>
@@ -81,6 +80,10 @@
         </div>
       </section>
 
+      <section id="sinema" aria-label="Cerita tentang saya">
+        <div class="slayar"><canvas role="img" aria-label="Televisi tua menyala, lalu sebuah tunas tumbuh menjadi pohon besar"></canvas>
+          <div class="steks"></div><span class="smuat"></span><a class="slewati" href="#philosophy">Lewati</a></div>
+      </section>
       <section class="block" id="philosophy" aria-label="Philosophy">
         <p class="creed">Systems before surface.</p>
         <p class="creed">Structure gives form.</p>
@@ -134,6 +137,9 @@
   <script src="reveal.js"></script>
   <script src="tautan-daftar.js"></script>
   <script src="tautan.js"></script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="sinema.js"></script>
   <script src="spiral.js"></script>
   <script src="app.js"></script>
   <script src="fokus.js"></script>
