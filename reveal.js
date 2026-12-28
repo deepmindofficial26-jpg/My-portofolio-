@@ -41,7 +41,7 @@ window.flux = (() => {
 
 window.reveal = (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return () => {};
-  const TEXT = ".nav nav a, .brand, h1, .block h2, .creed, .eyebrow, .descriptor, .lead, #bio, .ask, #stamp, .back, #detail .status, #detail section > h2, #detail section > p";
+  const TEXT = ".nav nav a, .brand, h1, .block h2, .ket, .creed, .eyebrow, .descriptor, .lead, #bio, .ask, #stamp, .back, #detail .status, #detail section > h2, #detail section > p";
   const ITEMS = ".work, #detail > .plate, .stat, #facts > *, .caps > *, #loglist li, #links > *";
   const root = document.documentElement;
   const show = (el) => {

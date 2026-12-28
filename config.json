@@ -18,7 +18,11 @@
   },
   "ruang": "otomatis",
   "nomor": "081382016732",
+  "deskripsiProyek": "Projek pilihan dari repository GitHub saya. Geser untuk menjelajah, lalu buka salah satu untuk membaca detailnya.",
   "judulTautan": "Links",
+  "deskripsiTautan": "Daftar tautan ke web dan repository saya.",
+  "deskripsiKapabilitas": "Bidang yang saya kerjakan, dari rancangan sistem sampai alur kerjanya.",
+  "deskripsiLog": "Catatan perkembangan terbaru dari pekerjaan saya.",
   "daftarTautan": [
     {
       "nama": "GitHub",
@@ -39,8 +43,8 @@
   "kecepatanDaftarProyek": 1,
   "kualitas": "low",
   "detikPerPutaran": 36,
-  "tanggalLahir": "19/05/2009",
-  "mulaiEngineering": "2022",
+  "tanggalLahir": "",
+  "mulaiEngineering": "",
   "perbaruiTiapHari": 3,
   "sembunyikanRepo": [],
   "statusRepo": {

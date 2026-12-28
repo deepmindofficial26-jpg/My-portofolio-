@@ -404,3 +404,13 @@ body.diam:not(.lihat) #pantul{visibility:hidden}
 .nav{transition:translate .45s,opacity .35s}
 body.sinema .nav{translate:0 -130%!important;opacity:0!important;pointer-events:none}
 body.sinema #ikut,body.sinema #pantul{visibility:hidden}
+/* deskripsi di bawah judul bagian */
+.ket{color:var(--text2);font-size:15px;line-height:1.6;max-width:42ch;margin:-20px 0 32px}
+.split>div:first-child>.ket{margin-top:-14px}
+#log>div:first-child>.ket{margin:0 0 12px}
+#works.spiral .ket,#tautan.gantung .ket{position:absolute;left:var(--pad);z-index:1;margin:0;max-width:26ch;pointer-events:none}
+#works.spiral .ket{top:calc(88px + clamp(2rem,3.6vw,3.4rem)*1.08 + 36px);text-shadow:0 0 10px var(--bg),0 0 4px var(--bg)}
+@media (max-width:820px){#works.spiral .ket{top:calc(112px + clamp(2rem,3.6vw,3.4rem)*1.08 + 36px)}}
+#tautan.gantung .ket{top:calc(28px + clamp(2.2rem,4.6vw,4.2rem)*1.08 + 36px)}
+.gpin.baca .ket{opacity:.25}
+@media (orientation:portrait),(max-width:739px){#works.spiral .ket{right:var(--pad);max-width:none;font-size:13px;line-height:1.5;padding:8px 12px;left:calc(var(--pad) - 6px);border-radius:12px;background:color-mix(in srgb,var(--bg) 84%,transparent);text-shadow:none}}

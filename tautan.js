@@ -21,7 +21,7 @@ window.tautan = (cfg) => {
 
   section.classList.add("gantung");
   const pin = document.createElement("div"); pin.className = "gpin";
-  pin.append(section.querySelector("h2"), list); section.append(pin);
+  pin.append(section.querySelector("h2"), section.querySelector(".ket"), list); section.append(pin);
   list.innerHTML = `<canvas aria-hidden="true"></canvas><ul class="gdaftar">${data.map((d) => `<li><a ${d.url ? `href="${esc(d.url)}" target="_blank" rel="noopener"` : `tabindex="0"`}>${esc(d.nama)}, ${esc(d.domain)}</a></li>`).join("")}</ul>`;
   pin.insertAdjacentHTML("beforeend", `<div class="ginfo" aria-live="polite"><h3></h3><p></p></div>
     <div class="gkendali"><button type="button" data-a="acak">Shuffle</button><button type="button" data-a="jeda">Pause Physics</button><button type="button" data-a="lagi"${data.length > 4 ? "" : " hidden"}>Muat lembar berikutnya</button></div>

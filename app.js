@@ -82,10 +82,12 @@ function home() {
     .map(([label, n, satuan]) => `<div class="stat"><p><span class="flux">${dua(n)}</span>${satuan && n != null ? `<small>${satuan}</small>` : ""}</p><h3>${label}</h3></div>`).join("");
   const facts = { Lokasi: cfg.lokasi || db.user?.location, "Tanggal lahir": lahir && lahir.teks, "Engineer sejak": mulai && mulai.teks, Keahlian: (cfg.keahlian || []).join(", "), ...cfg.metadata };
   const rows = Object.entries(facts).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
-  // "nomor" di config.json, tepat setelah Fokus; kosong = "-". Sengaja tanpa animasi.
+  // "nomor" di config.json, tepat setelah Fokus; kosong = "-". Animasinya sama dengan baris lain.
   const fokus = rows.findIndex((h) => h.startsWith("<dt>Fokus</dt>"));
-  rows.splice(fokus < 0 ? rows.length : fokus + 1, 0, `<dt class="diam">Nomor</dt><dd class="diam">${esc(String(cfg.nomor ?? "").trim() || "-")}</dd>`);
+  rows.splice(fokus < 0 ? rows.length : fokus + 1, 0, `<dt>Nomor</dt><dd>${esc(String(cfg.nomor ?? "").trim() || "-")}</dd>`);
   $("#facts").innerHTML = rows.join("");
+  // deskripsi di bawah judul bagian; kosongkan di config.json untuk menyembunyikannya
+  document.querySelectorAll("[data-ket]").forEach((el) => { el.textContent = String(cfg[el.dataset.ket] ?? "").trim(); el.hidden = !el.textContent; });
   tautan(cfg);
   galeri(repos.map((r) => ({
     name: r.name, title: r.name.replace(/-+$/, ""), desc: r.description?.trim() || "Belum ada deskripsi.",
