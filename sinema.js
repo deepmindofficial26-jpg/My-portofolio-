@@ -10,7 +10,17 @@
   const layar = sek.querySelector(".slayar");
   gsap.registerPlugin(ScrollTrigger);
   const cfg = window.__CFG || {}, tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const kanvas = sek.querySelector("canvas"), g = kanvas.getContext("2d"), muatan = sek.querySelector(".smuat");
+  const kanvas = sek.querySelector("canvas"), muatan = sek.querySelector(".smuat");
+
+  // ---------- kualitas, diatur di config.json > videoSinema ----------
+  const atur = cfg.videoSinema || {}, SET = { 960: 494, 1280: 658, 1890: 972 };
+  const perlu = innerWidth * Math.min(devicePixelRatio || 1, 2); // lebar piksel layar
+  let LEBAR = Number(atur.resolusi);
+  if (!SET[LEBAR]) LEBAR = (navigator.deviceMemory || 8) < 4 ? 960 : perlu >= 1600 ? 1890 : perlu >= 1100 ? 1280 : 960; // "auto"
+  const TINGGI = SET[LEBAR];
+  const angka = (v, d, a, b) => (v !== "" && Number.isFinite(Number(v)) ? Math.max(a, Math.min(b, Number(v))) : d);
+  const TAJAM = angka(atur.ketajaman, 0.35, 0, 1), MEMORI = angka(atur.memoriMB, 240, 80, 1024);
+  kanvas.width = LEBAR; kanvas.height = TINGGI;
 
   // ---------- teks: hanya dari config.json ----------
   const [kalimat1 = "", ...sisa] = String(cfg.deskripsi || "").split(/(?<=[.!?])\s+|,\s+(?=saat )/);
@@ -39,13 +49,52 @@
   });
   tl.set({}, {}, 1); // panjang garis waktu tepat 1
 
+  // ---------- penggambar ----------
+  // WebGL: lebur dua frame dan pertajam di GPU, jadi tetap mulus. Tanpa WebGL: canvas 2D biasa.
+  function pembuatGambar() {
+    const gl = kanvas.getContext("webgl", { alpha: true, antialias: false });
+    if (!gl) { const g = kanvas.getContext("2d"); return (a, b, t) => { g.globalAlpha = 1; g.drawImage(a, 0, 0); if (b) { g.globalAlpha = t; g.drawImage(b, 0, 0); } }; }
+    let slot, U;
+    function siapGL() {
+      const p = gl.createProgram();
+      for (const [jenis, kode] of [[gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x+1.,1.-p.y)/2.;gl_Position=vec4(p,0.,1.);}"],
+        [gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform sampler2D a,b;uniform float t,s;uniform vec2 px;
+        vec3 ambil(vec2 q){return mix(texture2D(a,q).rgb,texture2D(b,q).rgb,t);}
+        void main(){vec3 c=ambil(u);vec3 n=ambil(u+vec2(px.x,0.))+ambil(u-vec2(px.x,0.))+ambil(u+vec2(0.,px.y))+ambil(u-vec2(0.,px.y));
+        gl_FragColor=vec4(clamp(c+(c*4.-n)*s,0.,1.),1.);}`]]) { const sh = gl.createShader(jenis); gl.shaderSource(sh, kode); gl.compileShader(sh); gl.attachShader(p, sh); }
+      gl.linkProgram(p); gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      U = Object.fromEntries(["a", "b", "t", "s", "px"].map((n) => [n, gl.getUniformLocation(p, n)]));
+      gl.uniform1f(U.s, TAJAM * 0.6); gl.uniform2f(U.px, 1 / LEBAR, 1 / TINGGI); gl.viewport(0, 0, LEBAR, TINGGI);
+      slot = [0, 1].map(() => { const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        return { tx, isi: null }; });
+    }
+    siapGL();
+    kanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    kanvas.addEventListener("webglcontextrestored", () => { siapGL(); tergambar = ""; jalankan(); });
+    function pasang(img, jangan) { // unggah ke GPU hanya bila frame belum ada di sana
+      let n = slot.findIndex((x) => x.isi === img);
+      if (n < 0) { n = jangan && slot[0].isi === jangan ? 1 : 0; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, slot[n].tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); slot[n].isi = img; }
+      gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, slot[n].tx); return n;
+    }
+    return (a, b, t) => {
+      const na = pasang(a, b), nb = b ? pasang(b, a) : na;
+      gl.uniform1i(U.a, na); gl.uniform1i(U.b, nb); gl.uniform1f(U.t, b ? t : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+  }
+
   // ---------- frame ----------
   // Video tidak dipakai langsung: di HP/tablet, melompat posisi video terlalu lambat (patah-patah).
   // Berkas diunduh semua, tetapi yang dibuka di memori hanya sekitar posisi sekarang, supaya hemat.
   const N = 304, berkas = new Array(N), peta = new Map(), proses = new Set();
-  const DEKAT = 24, JAUH = 36; // jarak frame yang disiapkan / dibuang
+  // jumlah frame terbuka mengikuti jatah memori: makin tajam, makin sedikit yang disiapkan
+  const muatFrame = Math.floor((MEMORI * 1048576) / (LEBAR * TINGGI * 4));
+  const DEKAT = Math.max(5, Math.floor(muatFrame * 0.33)), JAUH = Math.max(DEKAT + 2, Math.floor(muatFrame * 0.45));
   let tujuan = 0, kini = 0, raf = 0, last = 0, unduh = 0, selesai = 0, dimuat = false, tergambar = "";
   const jalankan = () => { if (!raf) raf = requestAnimationFrame(langkah); };
+  const lukis = pembuatGambar();
 
   function muat() { // kerangka kasar dulu (tiap frame ke-8), lalu sisanya
     if (dimuat) return; dimuat = true;
@@ -53,7 +102,7 @@
     const ambil = async () => {
       while (unduh < N) {
         const i = urutan[unduh++];
-        try { const r = await fetch(`assets/sinema/f/${String(i + 1).padStart(3, "0")}.webp`); if (r.ok) berkas[i] = await r.blob(); } catch {}
+        try { const r = await fetch(`assets/sinema/${LEBAR}/${String(i + 1).padStart(3, "0")}.webp`); if (r.ok) berkas[i] = await r.blob(); } catch {}
         selesai++; muatan.textContent = selesai < N ? `Memuat ${Math.round((selesai / N) * 100)}%` : ""; jalankan();
       }
     };
@@ -81,8 +130,7 @@
     if (a >= 0) {
       const campur = a === i && peta.has(i + 1) ? f - i : 0, kunci = `${a}:${campur.toFixed(2)}`;
       if (kunci !== tergambar) { // lebur dua frame bersebelahan = perpindahan bersambung
-        g.globalAlpha = 1; g.drawImage(peta.get(a), 0, 0);
-        if (campur > 0.01) { g.globalAlpha = campur; g.drawImage(peta.get(i + 1), 0, 0); }
+        lukis(peta.get(a), campur > 0.01 ? peta.get(i + 1) : null, campur);
         tergambar = kunci; kanvas.dataset.frame = f.toFixed(2);
       }
     }
@@ -99,10 +147,6 @@
       el.style.transform = jauh && !tenang ? `translateY(${arah * jauh * 28}vh)` : "";
       el.style.opacity = jauh ? 1 - jauh : "";
     }
-    // perpindahan halus: tepi frame melebur ke latar halaman saat masuk dan keluar, tanpa garis
-    const F = Math.max(0, Math.min(h * 0.65, r.top * 1.6)), G = Math.max(0, Math.min(h * 0.65, (h - r.bottom) * 1.6));
-    const lebur = F || G ? `linear-gradient(transparent 0, rgba(0,0,0,.1) ${F * 0.3}px, rgba(0,0,0,.45) ${F * 0.6}px, rgba(0,0,0,.85) ${F * 0.85}px, #000 ${F}px, #000 calc(100% - ${G}px), rgba(0,0,0,.45) calc(100% - ${G * 0.5}px), transparent 100%)` : "";
-    layar.style.maskImage = layar.style.webkitMaskImage = lebur;
     document.body.classList.toggle("sinema", hadir > 0.45);
   }
   addEventListener("scroll", singkir, { passive: true });

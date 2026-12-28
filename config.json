@@ -41,9 +41,14 @@
   "temaawal": "default",
   "modefocus": false,
   "kecepatanDaftarProyek": 1,
+  "videoSinema": {
+    "resolusi": "1280",
+    "ketajaman": 0.25,
+    "memoriMB": 500
+  },
   "kualitas": "low",
   "detikPerPutaran": 36,
-  "tanggalLahir": "19/02/2009",
+  "tanggalLahir": "12/02/2011",
   "mulaiEngineering": "2022",
   "perbaruiTiapHari": 3,
   "sembunyikanRepo": [],
