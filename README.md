@@ -77,7 +77,7 @@ Butuh browser dengan WebGL2. Tanpa itu, yang tampil gambar diam.
 
 ## Sinema setelah About
 Hanya tampil di layar lebar mendatar (laptop, tablet). Kecepatan daftar proyek diatur lewat `kecepatanDaftarProyek` di `config.json`.
-`sinema.js` menggerakkan `assets/sinema/sinema.mp4` (cadangan `.webm`) mengikuti gulir. Ganti video: encode dengan keyframe rapat (`ffmpeg -i asli.mp4 -an -c:v libx264 -g 4 -bf 0 -movflags +faststart sinema.mp4`). Teksnya dari `config.json`. GSAP ada di `vendor/` (lisensi standar GreenSock, https://gsap.com/standard-license).
+`sinema.js` menggambar 304 frame (`assets/sinema/f/`) ke canvas mengikuti gulir. Ganti video: `ffmpeg -i asli.mp4 -vf scale=1280:-2 -c:v libwebp -quality 72 assets/sinema/f/%03d.webp`, lalu samakan `N` di `sinema.js` dan ukuran canvas di `index.html`. Teksnya dari `config.json`. GSAP ada di `vendor/` (lisensi standar GreenSock, https://gsap.com/standard-license).
 
 ## Deskripsi bagian
 `deskripsiProyek`, `deskripsiTautan`, `deskripsiKapabilitas`, dan `deskripsiLog` di `config.json`. Kosongkan untuk menyembunyikan.

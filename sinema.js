@@ -1,4 +1,4 @@
-// Sinema scroll setelah About: video yang posisinya digerakkan gulir (GSAP ScrollTrigger), teks ikut garis waktu yang sama.
+// Sinema scroll setelah About: 304 frame video yang sudah disiapkan di memori, digambar ke canvas (GSAP ScrollTrigger), teks ikut garis waktu yang sama.
 "use strict";
 (() => {
   const sek = document.getElementById("sinema");
@@ -10,7 +10,7 @@
   const layar = sek.querySelector(".slayar");
   gsap.registerPlugin(ScrollTrigger);
   const cfg = window.__CFG || {}, tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const video = sek.querySelector("video"), muatan = sek.querySelector(".smuat");
+  const kanvas = sek.querySelector("canvas"), g = kanvas.getContext("2d"), muatan = sek.querySelector(".smuat");
 
   // ---------- teks: hanya dari config.json ----------
   const [kalimat1 = "", ...sisa] = String(cfg.deskripsi || "").split(/(?<=[.!?])\s+|,\s+(?=saat )/);
@@ -39,35 +39,54 @@
   });
   tl.set({}, {}, 1); // panjang garis waktu tepat 1
 
-  // ---------- video ----------
-  let tujuan = 0, kini = 0, raf = 0, last = 0, durasi = 0, dimuat = false;
+  // ---------- frame ----------
+  // Video tidak dipakai langsung: di HP/tablet, melompat posisi video terlalu lambat (patah-patah).
+  // Berkas diunduh semua, tetapi yang dibuka di memori hanya sekitar posisi sekarang, supaya hemat.
+  const N = 304, berkas = new Array(N), peta = new Map(), proses = new Set();
+  const DEKAT = 24, JAUH = 36; // jarak frame yang disiapkan / dibuang
+  let tujuan = 0, kini = 0, raf = 0, last = 0, unduh = 0, selesai = 0, dimuat = false, tergambar = "";
   const jalankan = () => { if (!raf) raf = requestAnimationFrame(langkah); };
+
+  function muat() { // kerangka kasar dulu (tiap frame ke-8), lalu sisanya
+    if (dimuat) return; dimuat = true;
+    const urutan = [...Array(N).keys()].sort((a, b) => !!(a % 8) - !!(b % 8) || a - b);
+    const ambil = async () => {
+      while (unduh < N) {
+        const i = urutan[unduh++];
+        try { const r = await fetch(`assets/sinema/f/${String(i + 1).padStart(3, "0")}.webp`); if (r.ok) berkas[i] = await r.blob(); } catch {}
+        selesai++; muatan.textContent = selesai < N ? `Memuat ${Math.round((selesai / N) * 100)}%` : ""; jalankan();
+      }
+    };
+    for (let k = 0; k < 6; k++) ambil();
+  }
+  function siapkan(pusat) { // buka frame di sekitar posisi, yang terdekat lebih dulu
+    for (const [i, b] of peta) if (Math.abs(i - pusat) > JAUH) { b.close(); peta.delete(i); }
+    for (let d = 0; d <= DEKAT && proses.size < 4; d++) for (const i of [pusat + d, pusat - d]) {
+      if (proses.size >= 4 || !berkas[i] || peta.has(i) || proses.has(i)) continue;
+      proses.add(i);
+      createImageBitmap(berkas[i]).then((b) => { peta.set(i, b); }, () => { berkas[i] = null; }).finally(() => { proses.delete(i); jalankan(); });
+    }
+  }
+  function terdekat(i) { let hasil = -1; for (const k of peta.keys()) if (hasil < 0 || Math.abs(k - i) < Math.abs(hasil - i)) hasil = k; return hasil; }
+
   function langkah(now) { // posisi mengejar gulir secara lembut, jadi tidak patah walau gulirnya melompat
     raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
-    // redam + batasi laju (maks ±3,5 detik video per detik) agar tiap bingkai tersambung
     const geser = (tujuan - kini) * (1 - Math.exp(-dt * 6)), batas = dt * 0.35;
     kini = tenang ? tujuan : kini + Math.max(-batas, Math.min(batas, geser));
-    if (Math.abs(tujuan - kini) < 0.0004) kini = tujuan;
+    if (Math.abs(tujuan - kini) < 0.0002) kini = tujuan;
     tl.progress(kini); // teks memakai posisi yang sama dengan gambar
-    const detik = kini * Math.max(0, durasi - 0.04);
-    if (durasi && !video.seeking && Math.abs(video.currentTime - detik) > 1 / 60) video.currentTime = detik;
-    if (kini !== tujuan || (durasi && (video.seeking || Math.abs(video.currentTime - detik) > 1 / 60))) jalankan(); else last = 0;
-  }
-  async function muat() { // unduh utuh ke memori: lompat posisi mulus walau server tidak mendukung Range
-    if (dimuat) return; dimuat = true;
-    const berkas = `assets/sinema/sinema.${video.canPlayType('video/mp4; codecs="avc1.64001f"') ? "mp4" : "webm"}`;
-    try {
-      const r = await fetch(berkas); if (!r.ok) throw Error(r.status);
-      const total = +r.headers.get("content-length") || 0, baca = r.body.getReader(), potongan = [];
-      for (let n = 0; ;) {
-        const { done, value } = await baca.read(); if (done) break;
-        potongan.push(value); n += value.length; if (total) muatan.textContent = `Memuat ${Math.round((n / total) * 100)}%`;
+    const f = kini * (N - 1), i = Math.floor(f);
+    siapkan(Math.round(f));
+    const a = peta.has(i) ? i : terdekat(i);
+    if (a >= 0) {
+      const campur = a === i && peta.has(i + 1) ? f - i : 0, kunci = `${a}:${campur.toFixed(2)}`;
+      if (kunci !== tergambar) { // lebur dua frame bersebelahan = perpindahan bersambung
+        g.globalAlpha = 1; g.drawImage(peta.get(a), 0, 0);
+        if (campur > 0.01) { g.globalAlpha = campur; g.drawImage(peta.get(i + 1), 0, 0); }
+        tergambar = kunci; kanvas.dataset.frame = f.toFixed(2);
       }
-      video.src = URL.createObjectURL(new Blob(potongan, { type: berkas.endsWith("mp4") ? "video/mp4" : "video/webm" }));
-      video.addEventListener("loadeddata", () => {
-        video.play().then(() => video.pause()).catch(() => {}).finally(() => { durasi = video.duration; muatan.textContent = ""; jalankan(); });
-      }, { once: true });
-    } catch (e) { console.warn(e); muatan.textContent = ""; dimuat = false; }
+    }
+    if (kini !== tujuan) jalankan(); else last = 0;
   }
 
   // ---------- elemen sekitar menyingkir, header disembunyikan ----------
