@@ -360,3 +360,31 @@ body.lihat #ruang b{opacity:.15}
 html{touch-action:manipulation}
 /* modefocus = false: tanpa bayangan, kecuali di ruang preset */
 body.diam:not(.lihat) #pantul{visibility:hidden}
+
+/* ===== Links: tag kertas menggantung ===== */
+#tautan.gantung{display:block;padding:0;max-width:none;height:190svh}
+#tautan.gantung::before,#tautan.gantung::after{content:"";display:block;position:absolute;left:0;right:0;height:22svh;pointer-events:none}
+#tautan.gantung{position:relative}
+#tautan.gantung::before{bottom:100%;background:linear-gradient(transparent,var(--bg))}
+#tautan.gantung::after{top:100%;background:linear-gradient(var(--bg),transparent)}
+.gpin{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;text-shadow:none;perspective:1100px;background:radial-gradient(60% 14% at 50% 82%,rgba(139,169,201,.2),transparent),var(--bg)}
+#tautan.gantung h2{position:absolute;left:var(--pad);top:28px;margin:0}
+.gantung #rows{display:block;position:absolute;inset:0;transform-style:preserve-3d}
+.gantung #rows canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.gdaftar{position:absolute;left:var(--pad);top:88px;list-style:none;display:grid;gap:4px}
+.gdaftar a{opacity:0;pointer-events:none;font-size:13px}
+.gdaftar a:focus-visible{opacity:1}
+/* cadangan bila WebGL atau pustaka gagal dimuat: daftar tautan biasa */
+.polos .gdaftar a{opacity:1;pointer-events:auto;font-size:18px}
+.polos canvas,.polos .gkendali{display:none}
+.ginfo{position:absolute;left:var(--pad);right:var(--pad);bottom:76px;text-align:center;pointer-events:none}
+.ginfo p{max-width:52ch;margin:4px auto 0;color:var(--text2);font-size:14px}
+.gkendali{position:absolute;left:0;right:0;bottom:20px;display:flex;justify-content:center;gap:8px}
+.gkendali button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--glass);font-size:13px}
+@media print{#tautan.gantung{height:auto}.gpin{position:static}.gkendali{display:none}}
+.gnotif{position:absolute;left:50%;bottom:132px;translate:-50% 24px;opacity:0;pointer-events:none;white-space:nowrap;padding:10px 22px;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--text);font-weight:200;font-size:17px;letter-spacing:.04em;transition:opacity .4s,translate .5s cubic-bezier(.16,1,.3,1)}
+.gnotif.on{opacity:1;translate:-50% 0}
+.ginfo,.gkendali{transition:opacity .3s}
+.gpin.baca :is(.ginfo,.gkendali){opacity:0;pointer-events:none}
+.gpin.baca h2{opacity:.25}
+.ginfo{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

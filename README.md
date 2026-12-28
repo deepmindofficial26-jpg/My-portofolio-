@@ -21,6 +21,11 @@ Pages > Source: GitHub Actions, buat variable `PAKAI_PAGES` = `true`, lalu Run w
 - `tautan`: LinkedIn, Instagram (yang kosong tidak ditampilkan).
 
 ## Daftar tautan dan nomor (config.json)
+Di layar lebar mendatar, tautan tampil sebagai tag kertas 3D yang menggantung (Three.js + Rapier, `vendor/tag3d.min.js`).
+Satu gantungan berisi empat lembar; lebih dari empat tautan dimuat bergantian lewat tombol.
+Gambar lembar diambil otomatis oleh `node scripts/tangkap-layar.mjs` (butuh Chrome/Chromium; GitHub Actions menjalankannya sendiri).
+Tiap blok boleh diberi `status` dan `gambar` (URL https atau berkas di `assets/`). Layar tegak memakai daftar biasa.
+
 Tambah satu blok di `daftarTautan` untuk tiap baris baru:
 
     "daftarTautan": [

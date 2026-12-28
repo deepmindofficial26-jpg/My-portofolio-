@@ -25,8 +25,13 @@ window.galeri = (projek) => {
     vec2 p=(vUv-.5)*uSize, b=uSize*.5-.11;
     float d=length(max(abs(p)-b,0.))-.11, a=clamp(.5-d/max(fwidth(d),1e-4),0.,1.)*uA;
     vec2 t=vec2(gl_FrontFacing?vUv.x:1.-vUv.x, 1.-vUv.y);
-    vec3 c=texture(uT,t).rgb*mix(1.,.3,clamp(-vZ/7.,0.,1.));
-    if(!gl_FrontFacing) c*=.3;
+    vec3 c=texture(uT,t).rgb;
+    if(!gl_FrontFacing){ // punggung kartu: diburamkan lewat mipmap lalu digelapkan
+      t.x=vUv.x; c=vec3(0);
+      for(int k=0;k<4;k++) c+=textureLod(uT,t+vec2(k%2==0?-.018:.018, k<2?-.024:.024),4.5).rgb;
+      c=c*.055+vec3(.022,.027,.036);
+    }
+    c*=mix(1.,.3,clamp(-vZ/7.,0.,1.));
     c+=pow(vUv.y,6.)*.07+uFocus*(1.-smoothstep(0.,.025,-d))*.3*vec3(.6,.75,.9);
     o=vec4(c*a,a);
   }`;

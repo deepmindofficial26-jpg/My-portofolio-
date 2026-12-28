@@ -107,7 +107,7 @@
   addEventListener("pointerup", (e) => {
     cegah = false;
     if (aktif || !bisa() || !awal || Math.hypot(e.clientX - awal.x, e.clientY - awal.y) > 10) return;
-    if (e.target.closest("a, button, input, label, .nav")) return (ketuk = null);
+    if (e.target.closest("a, button, input, label, .nav, #tautan, #spiral")) return (ketuk = null);
     if (ketuk && e.timeStamp - ketuk.t < 500 && Math.hypot(e.clientX - ketuk.x, e.clientY - ketuk.y) < 36) {
       ketuk = null;
       if (window.artefak?.touches(e.clientX, e.clientY, 18)) { cegah = true; buka(); }
@@ -116,7 +116,7 @@
   // ketukan kedua pada objek tidak boleh dianggap "zoom" oleh browser
   addEventListener("touchend", (e) => { if (cegah && e.cancelable) e.preventDefault(); cegah = false; }, { passive: false });
   // klik ganda jangan sampai menyorot teks di atas objek
-  addEventListener("mousedown", (e) => { if (e.detail > 1 && bisa() && !e.target.closest("input") && window.artefak?.touches(e.clientX, e.clientY, 18)) e.preventDefault(); });
+  addEventListener("mousedown", (e) => { if (e.detail > 1 && bisa() && !e.target.closest("input, #tautan, #spiral") && window.artefak?.touches(e.clientX, e.clientY, 18)) e.preventDefault(); });
 
   // selama mode lihat, halaman tidak ikut tergulir
   const tahan = (e) => { if (aktif) e.preventDefault(); };
