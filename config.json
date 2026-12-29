@@ -51,7 +51,7 @@
   "jedaBaca": 1.1,
   "warnaIntro": "gelap",
   "videoSinema": {
-    "resolusi": "1890",
+    "resolusi": "auto",
     "ketajaman": 0.30,
     "memoriMB": 500
   },
