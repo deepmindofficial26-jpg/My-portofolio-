@@ -90,5 +90,5 @@ Ganti video: `sh scripts/buat-frame.sh video.mp4` (samakan `N` dan `SET` di `sin
 ## Deskripsi bagian
 `deskripsiProyek`, `deskripsiTautan`, `deskripsiKapabilitas`, dan `deskripsiLog` di `config.json`. Kosongkan untuk menyembunyikan.
 
-## Pramuat saat intro
-`intro.js` menahan intro sampai objek 3D, tag, dan semua frame siap. Setelah 12 detik pengunjung boleh mengetuk untuk masuk.
+## Intro (Artifact Genesis)
+`intro.js`: headline disusun dari pecahan huruf, lalu naik bersama masuknya header. Intro keluar otomatis setelah animasi selesai dan aset siap; tombol Skip Intro selalu tersedia. Atur `durasiIntro` (4.5–6.5 detik) dan `durasiKeluar` (0.7–3, makin besar makin pelan) di `config.json`. `jedaBaca` (0.5–3 detik) lama jeda sebelum keluar; `warnaIntro` `"gelap"` atau `"tema"`.

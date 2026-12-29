@@ -104,13 +104,24 @@ footer a{margin-right:18px}
 .readme :is(td,th){border:1px solid var(--line);padding:6px 12px}
 .readme blockquote{border-left:2px solid var(--accent);padding-left:16px}
 
-#intro{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);display:flex;flex-direction:column;justify-content:center;gap:20px;padding:var(--pad);animation:leave .5s 90s forwards}
-.siap #intro{animation:leave .5s forwards}
-html.memuat{overflow:hidden}
-#intro>p{animation:rise .6s both}
-.intro-id,.intro-state{font-size:12px;letter-spacing:.22em;color:var(--text2)}
-.intro-line{font-size:clamp(1.8rem,4.4vw,3.6rem);max-width:20ch;animation-delay:.15s!important}
-.intro-state{animation-delay:.35s!important}
+#intro{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:var(--pad);animation:leave .5s 95s forwards;border-bottom:1px solid var(--line);box-shadow:0 24px 48px rgba(0,0,0,.28)}
+.intro-id,.intro-state{font-size:12px;letter-spacing:.22em;color:var(--text2);position:relative}
+.intro-line{font-size:min(8.6vw,11vh,104px);margin:0;position:relative;perspective:900px;transform-style:preserve-3d;--dalam:0px;text-shadow:var(--dalam) var(--dalam) 0 color-mix(in srgb,var(--text) 22%,transparent)}
+@media (min-width:740px){.intro-line{font-size:min(6.6vw,12.5vh,112px)}}
+.intro-line .baris{display:block;white-space:nowrap}
+.kata,.huruf{display:inline-block;position:relative}
+.keping{position:absolute;left:0;top:0;-webkit-text-stroke:1px var(--text2);will-change:transform}
+.intro-biru{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--accent);stroke-width:1;pointer-events:none}
+.intro-biru line{opacity:.55}.intro-biru path{stroke:var(--text2);stroke-width:1.4}
+.intro-volume{position:absolute;right:6vw;top:50%;translate:0 -50%;width:min(22vw,260px);pointer-events:none}
+.intro-volume svg{width:100%;height:auto;overflow:visible}
+.intro-volume .rangka{fill:none;stroke:var(--text2);stroke-width:1}
+.intro-volume .tepi{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.2;stroke-linecap:round}
+.intro-volume .bayang{fill:rgba(0,0,0,.75);filter:blur(10px)}
+/* warna intro charcoal (config "warnaIntro": "tema" untuk mengikuti tema halaman) */
+#intro:not(.ikut-tema){--bg:#0d0e11;--text:#f1f0ec;--text2:#9aa0a8;--accent:#8ba9c9;--line:rgba(255,255,255,.14)}
+@media (max-width:739px){.intro-volume{display:none}}
+.intro-skip{position:absolute;right:var(--pad);bottom:max(24px,env(safe-area-inset-bottom));font:inherit;font-size:13px;letter-spacing:.12em;padding:11px 20px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--text);cursor:pointer}
 .seen #intro{display:none}
 @keyframes rise{from{opacity:0;translate:0 14px}}
 @keyframes leave{to{opacity:0;visibility:hidden}}
@@ -129,7 +140,7 @@ html.memuat{overflow:hidden}
   .work,.work:nth-child(n){grid-column:span 1;margin-top:0}
 }
 @media (max-width:560px){.works{grid-template-columns:1fr}.creed:nth-child(even){text-align:left}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}#intro{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* Chromatic Lift Reveal dan Sculpted Rise. Kelas .rv hanya dipasang reveal.js, jadi tanpa JS semua tetap terlihat. */
 :root{--ease:cubic-bezier(.16,1,.3,1)}

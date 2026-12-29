@@ -8,16 +8,20 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%238BA9C9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script src="tema.js"></script>
+  <script src="gerak.js"></script>
 </head>
 <body>
   <div id="ruang" aria-hidden="true" hidden><canvas></canvas><b></b></div>
   <canvas id="titik" aria-hidden="true" hidden></canvas>
   <a class="skip" href="#main">Lewati ke konten</a>
 
-  <div id="intro" aria-hidden="true">
+  <div id="intro" role="dialog" aria-label="Pembuka">
+    <svg class="intro-biru" aria-hidden="true"></svg>
+    <div class="intro-volume" aria-hidden="true"><svg viewBox="0 0 220 360"><defs><linearGradient id="vDepan" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#4a515c"/><stop offset="1" stop-color="#191c21"/></linearGradient><linearGradient id="vSamping" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#23272e"/><stop offset="1" stop-color="#0e1013"/></linearGradient><linearGradient id="vAtas" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#8b95a3"/><stop offset="1" stop-color="#4a515c"/></linearGradient><linearGradient id="vKaca" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="rgba(190,210,235,.22)"/><stop offset="1" stop-color="rgba(190,210,235,.03)"/></linearGradient></defs><ellipse class="bayang" cx="120" cy="338" rx="92" ry="13"/><path class="muka" fill="url(#vDepan)" d="M50 60L130 36V300L50 326Z"/><path class="muka" fill="url(#vSamping)" d="M130 36L152 48V312L130 300Z"/><path class="muka" fill="url(#vAtas)" d="M50 60L72 72L152 48L130 36Z"/><path class="muka" fill="url(#vKaca)" d="M96 92L184 66V276L96 304Z"/><path class="muka" fill="url(#vSamping)" d="M184 66L191 70V280L184 276Z"/><path class="muka" fill="url(#vKaca)" d="M116 112L172 94V256L116 276Z"/><path class="muka" fill="url(#vSamping)" d="M172 94L178 97V259L172 256Z"/><path class="tepi" d="M50 326V60L130 36M96 304V92L184 66M116 276V112L172 94"/><path class="rangka" pathLength="1" d="M50 60L130 36V300L50 326Z"/><path class="rangka" pathLength="1" d="M130 36L152 48V312L130 300"/><path class="rangka" pathLength="1" d="M50 60L72 72L152 48"/><path class="rangka" pathLength="1" d="M96 92L184 66V276L96 304Z"/><path class="rangka" pathLength="1" d="M116 112L172 94V256L116 276Z"/></svg></div>
     <p class="intro-id">IKY — ENGINEER &amp; ARCHITECT</p>
-    <p class="intro-line">A DIGITAL SPACE FOR SYSTEMS, STRUCTURES, AND EXPERIMENTS</p>
-    <p class="intro-state">INITIALIZING EXPERIENCE</p>
+    <p class="intro-line" aria-label="A digital space for systems, structures, and experiments"><span class="baris" aria-hidden="true">A DIGITAL SPACE</span><span class="baris" aria-hidden="true">FOR SYSTEMS,</span><span class="baris" aria-hidden="true">STRUCTURES, AND</span><span class="baris" aria-hidden="true">EXPERIMENTS</span></p>
+    <p class="intro-state" role="status">MEMUAT</p>
+    <button type="button" class="intro-skip">Skip Intro</button>
   </div>
 
   <header class="nav">

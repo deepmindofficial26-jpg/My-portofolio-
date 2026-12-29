@@ -207,12 +207,10 @@ window.galeri = (projek) => {
     if (Math.abs(t - scrollT) > 0.001) { gulirAt = performance.now(); scrollT = t; }
     const hadir = Math.max(0, Math.min(1, Math.min((h - r.top) / h, r.bottom / h)));
     const jauh = Math.max(0, Math.min(1, (hadir - 0.1) / 0.8));
-    document.documentElement.style.setProperty("--galeri", jauh.toFixed(3));
-    for (const [el, origin] of lain()) {
-      el.style.transformOrigin = origin;
-      el.style.opacity = jauh > 0.001 ? (1 - jauh).toFixed(3) : "";
-      el.style.transform = jauh > 0.001 && !still.matches ? `scale(${(1 - jauh * 0.14).toFixed(4)})` : "";
-    }
+    // hanya elemen latar yang memakai --galeri, supaya seluruh halaman tidak dihitung ulang tiap gulir
+    const galeri = (Math.round(jauh * 50) / 50).toFixed(2);
+    for (const id of ["titik", "ruang", "ikut"]) document.getElementById(id)?.style.setProperty("--galeri", galeri);
+    for (const [el, origin] of lain()) window.gerak.atur("galeri", el, { s: still.matches ? 1 : 1 - jauh * 0.14, o: 1 - jauh, origin });
     if (masuk < 0 && r.top < h * 0.45 && r.bottom > h * 0.5) masuk = 0;
     wake();
   }

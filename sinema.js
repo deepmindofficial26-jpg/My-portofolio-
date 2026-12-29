@@ -152,8 +152,7 @@
     const jauh = Math.max(0, Math.min(1, (hadir - 0.3) / 0.6));
     for (const [id, arah] of [["about", -1], ["philosophy", 1]]) {
       const el = document.getElementById(id); if (!el) continue;
-      el.style.transform = jauh && !tenang ? `translateY(${arah * jauh * 28}vh)` : "";
-      el.style.opacity = jauh ? 1 - jauh : "";
+      window.gerak.atur("sinema", el, { y: tenang ? 0 : arah * jauh * h * 0.28, o: 1 - jauh });
     }
     document.body.classList.toggle("sinema", hadir > 0.45);
   }
