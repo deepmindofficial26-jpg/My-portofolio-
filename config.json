@@ -44,7 +44,7 @@
   "labelBentuk": ["", "", "", ""],
   "lockobject": true,
   "temaawal": "default",
-  "modefocus": true,
+  "modefocus": false,
   "kecepatanDaftarProyek": 1,
   "durasiIntro": 5.5,
   "durasiKeluar": 1,
