@@ -260,7 +260,8 @@ window.tautan = (cfg) => {
     const jauh = still.matches ? 0 : Math.max(0, Math.min(1, (hadir - 0.45) / 0.5));
     for (const [sel, arah] of [["#works", -1], [".nav", -1], ["#about", 1]]) {
       const el = document.querySelector(sel);
-      window.gerak.atur("tag", el, { y: arah * jauh * (sel === ".nav" ? el.offsetHeight * 1.1 : h * 0.28), o: 1 - jauh });
+      el.style.translate = jauh ? `0 ${arah * jauh * (sel === ".nav" ? 110 : 28)}${sel === ".nav" ? "%" : "vh"}` : "";
+      el.style.filter = jauh ? `opacity(${1 - jauh})` : "";
     }
   }
   addEventListener("scroll", gulir, { passive: true });

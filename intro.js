@@ -7,7 +7,7 @@
   const G = window.gsap, teks = intro.querySelector(".intro-state"), tombol = intro.querySelector(".intro-skip"), judul = intro.querySelector(".intro-line");
   const tenang = !G || matchMedia("(prefers-reduced-motion: reduce)").matches, sempit = innerWidth < 740;
   const cfg = window.__CFG || {}, batas = (v, d, a, b) => Math.max(a, Math.min(b, Number(v) || d));
-  const D = batas(cfg.durasiIntro, 5.5, 4.5, 6.5), KELUAR = batas(cfg.durasiKeluar, 1.8, 0.7, 3), TAHAN = batas(cfg.jedaBaca, 1.1, 0.5, 3);
+  const D = batas(cfg.durasiIntro, 5.5, 4.5, 6.5), KELUAR = batas(cfg.durasiKeluar, 1, 0.7, 1.2), TAHAN = batas(cfg.jedaBaca, 1.1, 0.5, 3);
   intro.classList.toggle("ikut-tema", cfg.warnaIntro === "tema");
   // halaman utama selalu terbuka dari posisi paling atas
   if (!location.hash) { history.scrollRestoration = "manual"; scrollTo(0, 0); }
@@ -95,20 +95,21 @@
   function keluar() {
     if (keluarMulai) return; keluarMulai = true;
     akar.classList.remove("memuat");
-    if (tenang) { intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = bersih; return; }
+    if (!G) return bersih();
+    if (tenang) return void G.to(intro, { opacity: 0, duration: 0.3, onComplete: bersih });
     genesis?.pause(); intro.style.pointerEvents = "none";
     const nav = document.querySelector(".nav"), hero = document.querySelector(".hero");
-    if (nav) nav.style.zIndex = 40; // header tampil di atas intro sejak awal keluar
-    const opsi = { duration: KELUAR * 1000, easing: "cubic-bezier(.62,0,.22,1)", fill: "both" };
-    const gerakkan = (el, dari, ke, lain) => el?.animate([dari, ke], { ...opsi, ...lain });
-    const utama = gerakkan(intro, { transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-101%,0)" });
-    const ikut = [
-      gerakkan(judul, { translate: "0 0" }, { translate: "0 -70px" }),
-      gerakkan(intro.querySelector(".intro-volume"), { transform: "translateY(0)" }, { transform: "translateY(-130px)" }),
-      gerakkan(nav, { transform: "translateY(-100%)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }, { duration: KELUAR * 750 }),
-      gerakkan(hero, { transform: "translateY(60px)" }, { transform: "translateY(0)" }),
-    ];
-    utama.onfinish = () => { ikut.forEach((a) => a?.cancel()); if (nav) nav.style.zIndex = ""; bersih(); };
+    if (nav) { nav.style.transition = "none"; nav.style.zIndex = 40; } // header tampil di atas intro sejak awal keluar
+    const m = G.timeline({ defaults: { duration: KELUAR, ease: "power4.inOut" }, onComplete: () => {
+      G.set([nav, hero].filter(Boolean), { clearProps: "transform,opacity" }); if (nav) nav.style.transition = nav.style.zIndex = ""; bersih();
+    } });
+    m.addLabel("mulaiKeluar", 0)
+      .to(intro, { yPercent: -101 }, "mulaiKeluar")
+      .to(judul, { y: -70 }, "mulaiKeluar")
+      .to(intro.querySelector(".intro-volume"), { y: -130 }, "mulaiKeluar")
+      .to(intro.querySelector(".intro-biru"), { y: -30 }, "mulaiKeluar");
+    if (nav) m.fromTo(nav, { yPercent: -100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: KELUAR * 0.75, ease: "power3.out" }, "mulaiKeluar");
+    if (hero) m.fromTo(hero, { y: 60 }, { y: 0, ease: "power3.out" }, "mulaiKeluar");
   }
 
   // ---------- kesiapan aset & kontrol ----------
