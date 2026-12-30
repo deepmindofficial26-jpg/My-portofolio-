@@ -17,7 +17,7 @@
     "Fokus": "Web dan AI"
   },
   "ruang": "otomatis",
-  "nomor": "081382016732",
+  "nomor": "",
   "deskripsiProyek": "Projek pilihan dari repository GitHub saya. Geser untuk menjelajah, lalu buka salah satu untuk membaca detailnya.",
   "judulTautan": "Links",
   "deskripsiTautan": "Daftar tautan ke web dan repository saya.",
@@ -30,14 +30,9 @@
       "deskripsi": "Semua repository publik saya, termasuk eksperimen yang masih berjalan."
     },
     {
-      "nama": "Wibu Pasti Suka",
-      "url": "https://beacons.ai/pemersatuwibu",
-      "deskripsi": "Tempat kesukaan wibu"
-    }
-    {
-      "nama": "Cheat SudoKu Cepat",
-      "url": "https://mysudoku-kestrel.vercel.app/",
-      "deskripsi": "Cara cepat bermain sudoku"
+      "nama": "LLM Arch and Train",
+      "url": "https://github.com/deepmindofficial26-jpg/LLM-Arch-And-Train",
+      "deskripsi": ""
     }
   ],
   "bentukAwal": 1,
@@ -53,12 +48,12 @@
   "videoSinema": {
     "resolusi": "auto",
     "ketajaman": 0.35,
-    "memoriMB": 500
+    "memoriMB": 240
   },
   "kualitas": "low",
   "detikPerPutaran": 36,
-  "tanggalLahir": "12/02/2009",
-  "mulaiEngineering": "2023",
+  "tanggalLahir": "",
+  "mulaiEngineering": "",
   "perbaruiTiapHari": 3,
   "sembunyikanRepo": [],
   "statusRepo": {
